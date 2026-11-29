@@ -8,7 +8,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sim = ["mujoco", "pyyaml"]
+sim = ["mujoco", "pyyaml", "gymnasium"]
 recording = ["lerobot[dataset]"]
 dev = ["pytest", "ruff", "mypy", "pre-commit", "types-pyyaml"]
 

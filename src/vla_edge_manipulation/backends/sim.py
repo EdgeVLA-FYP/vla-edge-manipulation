@@ -83,6 +83,8 @@ class MuJoCoBackend(RobotBackend):
         self._cube_half_size = 0.01
         self._cube_area_half_extent: np.ndarray = np.zeros(2)
         self._cube_home_center = np.zeros(2)
+        self._bin_half_extent: np.ndarray = np.zeros(2)
+        self._bin_wall_top = 0.0
 
     def connect(self) -> None:
         config = load_config(self._config_path)
@@ -191,6 +193,27 @@ class MuJoCoBackend(RobotBackend):
             raise RuntimeError("connect() not called")
         body_id = self._mj_id(mujoco.mjtObj.mjOBJ_BODY, name, self._scene_path)
         return self._data.xpos[body_id].copy(), self._data.xquat[body_id].copy()
+
+    def seed(self, seed: int) -> None:
+        """Restarts the cube-randomization stream, so a reset is reproducible per episode."""
+        self._rng = np.random.default_rng(seed)
+
+    def clip_action(self, action: np.ndarray) -> np.ndarray:
+        """Nearest action `send_action()` accepts — a teleop leader arm can
+        overshoot the sim's joint limits, which `send_action()` rejects."""
+        clipped = np.asarray(action, dtype=np.float64).copy()
+        clipped[:-1] = np.clip(clipped[:-1], self._joint_range[:-1, 0], self._joint_range[:-1, 1])
+        clipped[-1] = np.clip(clipped[-1], GRIPPER_MIN, GRIPPER_MAX)
+        return clipped
+
+    def cube_in_bin(self) -> bool:
+        """`cube_center_within_box_bounds` (configs/task_pickcube.yaml.example):
+        cube centre inside the bin's footprint and below its wall top, so a
+        cube still held above the bin doesn't count."""
+        cube_pos, _ = self.get_body_pose("cube")
+        bin_pos, _ = self.get_body_pose("bin")
+        in_footprint = np.all(np.abs(cube_pos[:2] - bin_pos[:2]) <= self._bin_half_extent)
+        return bool(in_footprint and cube_pos[2] < bin_pos[2] + self._bin_wall_top)
 
     def solve_ik(self, target_pos: np.ndarray, seed: np.ndarray | None = None) -> np.ndarray:
         """Damped-least-squares IK: arm-joint radians (JOINT_NAMES[:-1])
@@ -343,6 +366,10 @@ class MuJoCoBackend(RobotBackend):
                 for g in wall_geoms
             ],
             axis=0,
+        )
+        self._bin_half_extent = bin_half_extent
+        self._bin_wall_top = max(
+            float(self._model.geom_pos[g][2] + self._model.geom_size[g][2]) for g in wall_geoms
         )
         spawn_lo = self._cube_home_center - self._cube_area_half_extent
         spawn_hi = self._cube_home_center + self._cube_area_half_extent

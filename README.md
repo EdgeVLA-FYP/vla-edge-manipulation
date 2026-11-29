@@ -17,6 +17,8 @@ Final Year Project.
   Grasp reliability is a known open problem — see `docs/decisions.md`.
 - `src/vla_edge_manipulation/recording.py` — records a controller's
   episodes into `LeRobotDataset` format and validates them.
+- `src/vla_edge_manipulation/envs/` + `envhub/env.py` — the sim as a LeRobot
+  environment, so LeRobot's own tools drive it like the real follower.
 - `assets/robotstudio_so101/` — vendored MuJoCo scene/meshes for the sim
   backend (see that directory's `NOTICE.md` for source and license).
 - `configs/` — copy each `*.yaml.example` to `*.yaml` (gitignored) and fill
@@ -34,7 +36,7 @@ conda create -y -n vla-edge python=3.12
 conda activate vla-edge
 uv pip install -e ".[dev]"        # add `sim` for MuJoCo work, `recording` for dataset recording
 cp configs/robot_sim.yaml.example configs/robot_sim.yaml    # only needed for `sim`
-cp configs/task_pickcube.yaml.example configs/task_pickcube.yaml  # only needed for `recording`
+cp configs/task_pickcube.yaml.example configs/task_pickcube.yaml  # needed for `sim` and `recording`
 pre-commit install
 pytest tests/ -v
 ```
@@ -62,6 +64,15 @@ With the `recording` extra installed (see Setup):
 bash scripts/record_dataset.sh --episodes 20 --repo-id EdgeVLA/so101_pickcube_sim_v1_20ep --push
 ```
 Retries failed attempts rather than including them (see `docs/decisions.md`), validates the result, and (with `--push`) publishes it to the Hub. Log the `repo_id` in `docs/sessions.md` afterward.
+
+## Recording teleoperated demos in the sim
+
+With the `sim` extra and `lerobot[feetech]` installed, and an SO-101 leader arm connected and calibrated:
+```bash
+bash scripts/record_teleop_sim.sh --teleop.port=/dev/tty.usbmodemXXXX --teleop.id=my_leader \
+  --dataset.repo_id=EdgeVLA/so101_pickcube_sim_v2_50ep --dataset.num_episodes=50
+```
+The leader arm drives the simulated follower through `lerobot-record`; each episode resets the cube and ends on success. Recording on the real follower is the same command with `--robot.type=so101_follower` in place of the `--robot.*` sim options.
 
 ## Status
 

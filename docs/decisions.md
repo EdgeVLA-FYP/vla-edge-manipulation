@@ -75,3 +75,11 @@ Extracted `backends/sim.py`'s private YAML config loader into a shared `config.p
 Only successful episodes are written; a failed attempt is discarded (`dataset.clear_episode_buffer()`) and retried, never recorded with a "failed" flag — a policy shouldn't be trained to imitate a failure. `record_dataset()` takes an already-built `PickPlaceController` (dependency injection) so tests can exercise the retry/discard loop and dataset-level validation against a fake, 2-3-frame controller instead of real ~2800-step episodes — the controller's own correctness is `test_pick_place_controller.py`'s job, not this file's.
 
 **First real dataset**: `EdgeVLA/so101_pickcube_sim_v1_20ep`, 20 successful episodes — see `docs/sessions.md` for the exact attempt count and any anomalies.
+
+## 2026-11-30 — Sim exposed as a LeRobot environment, for leader-arm teleoperation
+
+`envs/pick_cube.py` wraps `MuJoCoBackend` as a LeRobot-convention Gymnasium env, loaded through `envhub/env.py` (`--robot.type=sim --robot.env.type=envhub --robot.env.hub_path=envhub`). Chosen over a custom recorder or robot plugin because it is LeRobot's own route: the leader arm, `lerobot-record`, and later `lerobot-rollout`/`lerobot-eval` then treat sim and real identically, with per-episode reset and end-on-success handled by LeRobot.
+
+The env declares `so_follower`'s names and units (`<joint>.pos`, degrees, gripper 0-100) and converts to the backend's radians at its boundary — `schema.py` is unchanged; whether it should move to degrees is an open team decision. Out-of-range leader commands are clipped (`MuJoCoBackend.clip_action()`) instead of raising, since a human can overshoot the sim's joint limits.
+
+Success moved into `MuJoCoBackend.cube_in_bin()` so the controller and the env share it. It now also requires the cube centre below the bin's wall top: the old XY-only check would end a teleoperated episode while the cube was still held above the bin. On a resting cube the two agree.
