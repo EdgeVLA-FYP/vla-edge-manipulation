@@ -48,10 +48,7 @@ class PickPlaceController:
     # starts. See docs/decisions.md.
     _SETTLE_STEPS = 10
     _LIFT_STEPS = 45  # ramp for the vertical lift
-    # Bin footprint/wall height baked into so101.xml, also hardcoded in
-    # test_task_scene.py (MuJoCoBackend doesn't expose scene geometry live).
-    _BIN_HALF_EXTENT = 0.034
-    _BIN_WALL_HEIGHT = 0.02
+    _BIN_WALL_HEIGHT = 0.02  # baked into so101.xml
     _RELEASE_CLEARANCE = 0.015  # above the wall top; see docs/decisions.md
 
     def __init__(self, backend: MuJoCoBackend):
@@ -129,13 +126,11 @@ class PickPlaceController:
         the point where it still reflects the pre-action state.
         """
         self._backend.reset_to_home()
-        bin_pos, _ = self._backend.get_body_pose("bin")
         for action in self.run():
             if on_action is not None:
                 on_action(action)
             self._backend.send_action(action)
-        cube_final, _ = self._backend.get_body_pose("cube")
-        return bool(np.all(np.abs(cube_final[:2] - bin_pos[:2]) <= self._BIN_HALF_EXTENT))
+        return self._backend.cube_in_bin()
 
     def _goto(
         self, target_pos: np.ndarray, gripper: float, seed: np.ndarray

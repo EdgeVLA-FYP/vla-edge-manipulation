@@ -31,6 +31,8 @@ src/vla_edge_manipulation/
                       dataset recording) — consume a backend, aren't one
   recording.py       records a controller's episodes into LeRobotDataset
                       format and validates them
+  envs/              the sim as a LeRobot-convention Gymnasium env
+envhub/env.py         entry point LeRobot loads that env through
 configs/              *.yaml.example templates; real *.yaml is gitignored
 scripts/              standalone dev-convenience scripts, not part of the installed package
 tests/                 schema validation + backend conformance tests

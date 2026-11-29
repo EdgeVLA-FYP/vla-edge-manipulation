@@ -2,3 +2,4 @@
 instruction: "Pick up the red cube and place it in the blue box"
 success_criteria: cube_center_within_box_bounds
 episode_length_s: [5, 30] # a recorded episode outside this range fails validation
+max_episode_steps: 900 # frames at schema.FPS; a teleoperated or policy episode is cut off here
