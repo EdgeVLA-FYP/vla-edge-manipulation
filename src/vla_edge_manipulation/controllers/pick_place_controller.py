@@ -2,11 +2,9 @@
 dataset recording (issue #7/#8). Sim-only: depends on MuJoCoBackend's
 ground-truth pose/IK accessors, which have no real-hardware equivalent.
 
-Known limitation: measured success is 94/100
-(`scripts/measure_pickplace_success.sh`, seed=42). Remaining failures are a
-torque-imbalanced-grasp rotational-drift mechanism, not a trajectory bug —
-see docs/decisions.md for the fix history and for why an early-warning
-classifier wasn't added.
+Success is measured, not guaranteed (`scripts/measure_pickplace_success.sh`,
+seed=42) — see docs/decisions.md for the numbers, the fix history, and why
+an early-warning classifier wasn't added.
 """
 
 from __future__ import annotations
@@ -41,13 +39,15 @@ class PickPlaceController:
     _DESCEND_WAYPOINTS = 12
     _SLIDE_WAYPOINTS = 30
     _TRANSPORT_WAYPOINTS = 12
-    _WAYPOINT_STEPS = 20  # physics steps held per intermediate waypoint
-    _REACH_STEPS = 300  # physics steps held for a large single-jump reach
-    _RELEASE_STEPS = 200  # physics steps held while opening over the bin
+    # All step counts are frames at schema.FPS (one send_action() each).
+    _WAYPOINT_STEPS = 3  # held per intermediate waypoint
+    _REACH_STEPS = 60  # ramp between home and a far pose
+    _CLOSE_STEPS = 45  # gripper ramp from open to closed
+    _RELEASE_STEPS = 30  # held while opening over the bin
     # Short deliberately: a long hold lets grip force relax before the lift
     # starts. See docs/decisions.md.
     _SETTLE_STEPS = 10
-    _LIFT_STEPS = 300  # single-jump hold for the vertical lift
+    _LIFT_STEPS = 45  # ramp for the vertical lift
     _BIN_WALL_HEIGHT = 0.02  # baked into so101.xml
     _RELEASE_CLEARANCE = 0.015  # above the wall top; see docs/decisions.md
 
@@ -68,8 +68,9 @@ class PickPlaceController:
 
         seed = _ARM_ZERO
         above = np.array([*(cube_pos[:2] + retreat), grasp_z + self._APPROACH_HEIGHT])
+        home_action = np.array([*_ARM_ZERO, GRIPPER_MAX], dtype=np.float32)
         seed, action = self._goto(above, GRIPPER_MAX, seed)
-        yield from self._hold(action, self._REACH_STEPS)
+        yield from self._ramp(home_action, action, self._REACH_STEPS)
 
         for i in range(1, self._DESCEND_WAYPOINTS + 1):
             z = above[2] + (grasp_z - above[2]) * i / self._DESCEND_WAYPOINTS
@@ -84,18 +85,16 @@ class PickPlaceController:
             yield from self._hold(action, self._WAYPOINT_STEPS)
         grasp_xy = cube_pos[:2] + slide_stop
 
-        for schema_g in np.arange(GRIPPER_MAX, GRIPPER_MIN - 1, -1.0):
-            action = np.array([*seed, schema_g], dtype=np.float32)
-            yield from self._hold(action, 6)
-        yield from self._hold(action, self._SETTLE_STEPS)  # settle at fully closed
+        closed_action = np.array([*seed, GRIPPER_MIN], dtype=np.float32)
+        yield from self._ramp(action, closed_action, self._CLOSE_STEPS)
+        yield from self._hold(closed_action, self._SETTLE_STEPS)
 
         lift_target = np.array([*grasp_xy, grasp_z + self._APPROACH_HEIGHT])
         seed, lift_action = self._goto(lift_target, GRIPPER_MIN, seed)
-        yield from self._hold(lift_action, self._LIFT_STEPS)
+        yield from self._ramp(closed_action, lift_action, self._LIFT_STEPS)
 
-        # Interpolated, unlike the lift jump above: a single large horizontal
-        # jump here shakes the grip loose, while the equally large vertical
-        # lift jump is stable. See docs/decisions.md.
+        # Cartesian waypoints: a single large horizontal jump here shakes the
+        # grip loose. See docs/decisions.md.
         transport_z = grasp_z + self._APPROACH_HEIGHT
         for i in range(1, self._TRANSPORT_WAYPOINTS + 1):
             xy = grasp_xy + (bin_pos[:2] - grasp_xy) * i / self._TRANSPORT_WAYPOINTS
@@ -113,8 +112,7 @@ class PickPlaceController:
         open_action = np.array([*seed, GRIPPER_MAX], dtype=np.float32)
         yield from self._hold(open_action, self._RELEASE_STEPS)
 
-        home_action = np.array([*_ARM_ZERO, GRIPPER_MAX], dtype=np.float32)
-        yield from self._hold(home_action, self._REACH_STEPS)
+        yield from self._ramp(open_action, home_action, self._REACH_STEPS)
 
     def run_episode(self, on_action: Callable[[np.ndarray], None] | None = None) -> bool:
         """Convenience wrapper for measuring success rate: resets, drives one
@@ -144,3 +142,9 @@ class PickPlaceController:
     def _hold(action: np.ndarray, steps: int) -> Iterator[np.ndarray]:
         for _ in range(steps):
             yield action
+
+    @staticmethod
+    def _ramp(start: np.ndarray, end: np.ndarray, steps: int) -> Iterator[np.ndarray]:
+        # A commanded jump would record as one moving frame followed by idle ones.
+        for i in range(1, steps + 1):
+            yield (start + (end - start) * i / steps).astype(np.float32)

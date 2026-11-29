@@ -1,9 +1,8 @@
 """Tests for the scripted pick-place controller (Phase 1, GitHub issue #7).
 
-Grasp success is measured, not asserted here: 94/100 (94%,
-`scripts/measure_pickplace_success.sh`), up from a confirmed 77/100
-baseline — see docs/decisions.md for the fix history. Still noisy and not
-yet reliable enough to gate CI on. These tests instead guard the parts
+Grasp success is measured, not asserted here
+(`scripts/measure_pickplace_success.sh`; see docs/decisions.md for the
+history) — too machine-dependent to gate CI on. These tests instead guard the parts
 that are actually correct and stable: the controller runs to completion
 without error and only ever emits schema-valid actions.
 """
@@ -18,7 +17,7 @@ from vla_edge_manipulation.backends.sim import MuJoCoBackend  # noqa: E402
 from vla_edge_manipulation.controllers.pick_place_controller import (
     PickPlaceController,  # noqa: E402
 )
-from vla_edge_manipulation.schema import GRIPPER_MAX, GRIPPER_MIN, validate_action  # noqa: E402
+from vla_edge_manipulation.schema import FPS, GRIPPER_MIN, validate_action  # noqa: E402
 
 
 @pytest.fixture
@@ -37,7 +36,7 @@ def test_run_completes_and_emits_only_valid_actions(backend):
         validate_action(action)
         backend.send_action(action)
         n_actions += 1
-    assert n_actions > 0
+    assert 5 * FPS <= n_actions <= 30 * FPS
 
 
 def test_run_episode_returns_bool_across_seeds():
@@ -79,12 +78,11 @@ def test_lift_and_transport_hold_the_cube_up(backend):
     controller = PickPlaceController(backend)
     actions = list(controller.run())
 
-    n_close_ramp = len(np.arange(GRIPPER_MAX, GRIPPER_MIN - 1, -1.0)) * 6
     n_before_lift = (
         controller._REACH_STEPS
         + controller._DESCEND_WAYPOINTS * controller._WAYPOINT_STEPS
         + controller._SLIDE_WAYPOINTS * controller._WAYPOINT_STEPS
-        + n_close_ramp
+        + controller._CLOSE_STEPS
         + controller._SETTLE_STEPS
     )
     n_lift_and_transport = (

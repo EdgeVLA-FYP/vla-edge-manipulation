@@ -77,6 +77,6 @@ The leader arm drives the simulated follower through `lerobot-record`; each epis
 ## Status
 
 Sim backend (MuJoCo) is up alongside the mock backend. A scripted IK
-pick-place controller succeeds 94/100 (`docs/decisions.md`) and a
+pick-place controller's success rate is measured in `docs/decisions.md` and a
 recording pipeline (`docs/ARCHITECTURE.md`) turns its successful episodes
 into a published `LeRobotDataset`.
