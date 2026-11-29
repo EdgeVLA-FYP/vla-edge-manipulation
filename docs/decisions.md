@@ -75,3 +75,11 @@ Extracted `backends/sim.py`'s private YAML config loader into a shared `config.p
 Only successful episodes are written; a failed attempt is discarded (`dataset.clear_episode_buffer()`) and retried, never recorded with a "failed" flag — a policy shouldn't be trained to imitate a failure. `record_dataset()` takes an already-built `PickPlaceController` (dependency injection) so tests can exercise the retry/discard loop and dataset-level validation against a fake, 2-3-frame controller instead of real ~2800-step episodes — the controller's own correctness is `test_pick_place_controller.py`'s job, not this file's.
 
 **First real dataset**: `EdgeVLA/so101_pickcube_sim_v1_20ep`, 20 successful episodes — see `docs/sessions.md` for the exact attempt count and any anomalies.
+
+## 2026-11-30 — Recorded datasets follow LeRobot's SO-101 convention; episodes shortened to ~14s
+
+`recording.py` now writes `robot_type: so_follower`, `<joint>.pos` feature names and arm joints in **degrees** (converted from `schema.py`'s radians at the dataset boundary; gripper unchanged). LeRobot refuses to merge datasets whose `robot_type` or features differ, so the earlier layout (`robot_type: None`, bare joint names, radians) could never be combined with real SO-101 data. `--seed` (default 0) makes a recording reproducible.
+
+`PickPlaceController` ramps in joint space between poses instead of jumping and holding (reach/home 60 frames, gripper close 45, lift 45, 3 per Cartesian waypoint, release 30): 415 frames (13.8s), down from 2816 (94s). Most of the old episode was the arm standing still, and a policy trained on idle frames learns to idle. `validate_recorded_dataset()` now rejects episodes outside `episode_length_s` (`configs/task_pickcube.yaml`, 5–30s), replacing the unused `episode_length_target`.
+
+**Measured: 100/100** (`MuJoCoBackend(seed=42)`, N=100, macOS, MuJoCo 4.0.1). The old timing also scores 100/100 on that machine against 94/100 on Linux, so this is not a comparable improvement — re-measure on Linux. The lift is now a ramp, not the single jump the 2026-09-12 entry describes; transport stays Cartesian-interpolated, the settle before lift stays short, and the arm still holds still while the gripper opens.

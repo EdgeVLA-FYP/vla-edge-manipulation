@@ -39,6 +39,10 @@ from vla_edge_manipulation.schema import (
 )
 
 _GRIPPER_INDEX = JOINT_NAMES.index("gripper")
+# LeRobot's SO-101 convention, so sim and real datasets merge: `<joint>.pos`
+# names, arm joints in degrees. schema.py stays in radians.
+ROBOT_TYPE = "so_follower"
+LEROBOT_JOINT_NAMES = [f"{name}.pos" for name in JOINT_NAMES]
 # Allows recorded extremes to fall just short of GRIPPER_MIN/MAX (e.g. the
 # ramped close/open never quite commands the exact endpoint) while still
 # catching a genuinely stuck or miscalibrated gripper.
@@ -48,13 +52,19 @@ _GRIPPER_RANGE_TOLERANCE = 1.0
 def dataset_features() -> dict:
     """LeRobotDataset feature spec derived from schema.py — the single
     source of truth for joint order, camera keys, and image shape."""
-    obs_hw: dict[str, type | tuple] = dict.fromkeys(JOINT_NAMES, float)
+    obs_hw: dict[str, type | tuple] = dict.fromkeys(LEROBOT_JOINT_NAMES, float)
     obs_hw.update(dict.fromkeys(CAMERA_KEYS, IMAGE_SHAPE))
-    action_hw: dict[str, type | tuple] = dict.fromkeys(JOINT_NAMES, float)
+    action_hw: dict[str, type | tuple] = dict.fromkeys(LEROBOT_JOINT_NAMES, float)
     return combine_feature_dicts(
         hw_to_dataset_features(obs_hw, prefix=OBS_STR, use_video=True),
         hw_to_dataset_features(action_hw, prefix=ACTION, use_video=True),
     )
+
+
+def _to_lerobot_units(joints: np.ndarray) -> np.ndarray:
+    converted = np.array(joints, dtype=np.float32)
+    converted[:_GRIPPER_INDEX] = np.rad2deg(converted[:_GRIPPER_INDEX])
+    return converted
 
 
 def _build_frame(features: dict, obs: dict, action: np.ndarray, task: str) -> dict:
@@ -63,9 +73,10 @@ def _build_frame(features: dict, obs: dict, action: np.ndarray, task: str) -> di
     """
     validate_observation(obs)
     validate_action(action)
-    obs_values = dict(zip(JOINT_NAMES, obs[OBS_STATE_KEY], strict=True))
+    state = _to_lerobot_units(obs[OBS_STATE_KEY])
+    obs_values = dict(zip(LEROBOT_JOINT_NAMES, state, strict=True))
     obs_values.update({camera: obs[image_key(camera)] for camera in CAMERA_KEYS})
-    action_values = dict(zip(JOINT_NAMES, action, strict=True))
+    action_values = dict(zip(LEROBOT_JOINT_NAMES, _to_lerobot_units(action), strict=True))
     return {
         **build_dataset_frame(features, obs_values, OBS_STR),
         **build_dataset_frame(features, action_values, ACTION),
@@ -89,7 +100,12 @@ def record_dataset(
     """
     max_attempts = n_episodes * 3 if max_attempts is None else max_attempts
     dataset = LeRobotDataset.create(
-        repo_id, fps=FPS, features=dataset_features(), root=root, video_backend="pyav"
+        repo_id,
+        fps=FPS,
+        features=dataset_features(),
+        root=root,
+        robot_type=ROBOT_TYPE,
+        video_backend="pyav",
     )
 
     successes = 0
@@ -146,11 +162,22 @@ def _check_gripper_spans_full_range(gripper: np.ndarray) -> None:
         )
 
 
-def validate_recorded_dataset(dataset: LeRobotDataset) -> None:
+def _check_episode_lengths(episode_index: np.ndarray, bounds_s: tuple[float, float]) -> None:
+    min_s, max_s = bounds_s
+    for ep, n_frames in zip(*np.unique(episode_index, return_counts=True), strict=True):
+        length_s = n_frames / FPS
+        if not min_s <= length_s <= max_s:
+            raise ValueError(f"episode {ep} is {length_s:.1f}s, outside [{min_s}, {max_s}]s")
+
+
+def validate_recorded_dataset(
+    dataset: LeRobotDataset, episode_length_s: tuple[float, float]
+) -> None:
     """Dataset-level checks beyond per-frame validation: FPS, no NaNs, no
-    dropped frames, a single task, and the gripper actually spanning its
-    full commanded range somewhere in the set. Raises on the first
-    violation found — see the record-dataset skill.
+    dropped frames, a single task, every episode within `episode_length_s`,
+    and the gripper actually spanning its full commanded range somewhere in
+    the set. Raises on the first violation found — see the record-dataset
+    skill.
     """
     if dataset.fps != FPS:
         raise ValueError(f"dataset fps {dataset.fps} != schema.FPS {FPS}")
@@ -159,7 +186,9 @@ def validate_recorded_dataset(dataset: LeRobotDataset) -> None:
     action = np.asarray(hf[ACTION_KEY])
     _check_no_nans(np.asarray(hf[OBS_STATE_KEY]), OBS_STATE_KEY)
     _check_no_nans(action, ACTION_KEY)
-    _check_no_dropped_frames(np.asarray(hf["frame_index"]), np.asarray(hf["episode_index"]))
+    episode_index = np.asarray(hf["episode_index"])
+    _check_no_dropped_frames(np.asarray(hf["frame_index"]), episode_index)
+    _check_episode_lengths(episode_index, episode_length_s)
     _check_single_task(np.asarray(hf["task_index"]))
     _check_gripper_spans_full_range(action[:, _GRIPPER_INDEX])
 
@@ -169,11 +198,13 @@ def main() -> None:
     parser.add_argument("--episodes", type=int, required=True, help="number of successful episodes")
     parser.add_argument("--repo-id", required=True, help="e.g. EdgeVLA/so101_pickcube_sim_v1_20ep")
     parser.add_argument("--root", default=None, help="local dataset dir (default: HF_LEROBOT_HOME)")
+    parser.add_argument("--seed", type=int, default=0, help="cube/bin placement seed")
     parser.add_argument("--push", action="store_true", help="push to the Hub after validation")
     args = parser.parse_args()
 
-    task = load_config(default_config_path("task_pickcube"))["instruction"]
-    backend = MuJoCoBackend()
+    task_config = load_config(default_config_path("task_pickcube"))
+    task = task_config["instruction"]
+    backend = MuJoCoBackend(seed=args.seed)
     backend.connect()
     try:
         controller = PickPlaceController(backend)
@@ -183,7 +214,7 @@ def main() -> None:
     finally:
         backend.disconnect()
 
-    validate_recorded_dataset(dataset)
+    validate_recorded_dataset(dataset, tuple(task_config["episode_length_s"]))
     print(
         f"recorded {dataset.num_episodes} episodes, {dataset.num_frames} frames -> {dataset.root}"
     )
