@@ -1,275 +1,156 @@
-# Roadmap — 30 Nov 2026 → 7 Mar 2027 (14 weeks)
+# Roadmap — 30 Nov 2026 → 1 Mar 2027 (paper-first)
 
-The week-by-week plan for delivering `specification.md`. Each week is split into **parallel tracks** (A/B/C), which are independent streams of work that can run in the same week; they are not assignments to people. Tick items off (`[x]`) as they land. If a week slips, push the later weeks back instead of compressing them silently, and log the reason in `decisions.md`.
+The plan is driven by the paper deadline, not the FYP end date: **results frozen 7 Feb, paper submitted 1 Mar** (IROS 2027 / RA-L with IROS option). The FYP report and release reuse the paper. Tracks A/B/C run in parallel; they are not assignments to people. Tick items (`[x]`) as they land. If a milestone slips by more than a week, log it in `decisions.md` and switch to the fallback target (§ Paper targets).
 
-**Feasibility gates (G1–G4)** decide whether the plan holds. If a gate fails, apply its fallback (§ Gates) before continuing.
+## Paper targets
+
+| # | Venue | Deadline | What we submit | Why |
+|---|---|---|---|---|
+| 1 | IROS 2027 / RA-L + IROS option | 1 Mar 2027 | Main paper: SmolVLA precision ladder on Jetson, sim + real | Earliest top-tier deadline we can reach |
+| 2 | ICRA 2028 | ~Sep 2027 (est.) | Main paper, revised with reviews, if IROS rejects | IROS decisions (~June, judging by past years) come after CoRL's deadline, so CoRL can't be the resubmission |
+| — | CoRL 2027 | ~late May 2027 (est.) | Main paper **only if** we miss 1 Mar | Better fit, more time; never in parallel with IROS |
+| 3 | NeurIPS 2027 Datasets & Benchmarks | ~May 2027 (est.) | Separate paper: the real SO-101 dataset + evaluation protocol | Different contribution from the main paper |
+| 4 | ICRA / RSS / CoRL 2027 workshops | Apr–Sep 2027 | Short non-archival versions | Feedback and visibility; don't block archival venues |
+
+One archival venue at a time; arXiv and workshops are fine alongside.
 
 ## Overview
 
-| Wk | Dates | Phase | Milestone |
+| Wk | Dates | Milestone | Gates |
 |---|---|---|---|
-| 1 | 30 Nov – 6 Dec | Bring-up | Arm teleoperating, Jetson flashed |
-| 2 | 7 – 13 Dec | Decide | Task, environment and cameras decided; G1 |
-| 3 | 14 – 20 Dec | Build | `real.py` merged; G2, G3 |
-| 4 | 21 – 27 Dec | Build | Recording pipeline works; G4; sim scene for task |
-| 5 | 28 Dec – 3 Jan | Pilot | Pipeline proven end to end; own pilot episodes recorded |
-| 6 | 4 – 10 Jan | Data | ~50% of demonstrations recorded |
-| 7 | 11 – 17 Jan | Data | Dataset complete and published |
-| 8 | 18 – 24 Jan | Train | Checkpoint frozen |
-| 9 | 25 – 31 Jan | Ladder | L1–L4 built and validated on Jetson |
-| 10 | 1 – 7 Feb | Eval | Sim context complete; real-arm protocol piloted |
-| 11 | 8 – 14 Feb | Eval | Real context ≥50% |
-| 12 | 15 – 21 Feb | Eval | Real context complete |
-| 13 | 22 – 28 Feb | Analysis | Results final |
-| 14 | 1 – 7 Mar | Release | Dataset, code, report |
+| 1 | 30 Nov – 6 Dec | Motors fixed; Jetson flashed; base SmolVLA running on Jetson | G1 |
+| 2 | 7 – 13 Dec | **Arm teleoperating**; task and cameras fixed | G2 |
+| 3 | 14 – 20 Dec | Cell built; recording works; ladder built from *base* SmolVLA | G3, G4 |
+| 4 | 21 – 27 Dec | Pilot loop done (record → train → run on arm); 25 demos | |
+| 5 | 28 Dec – 3 Jan | **50 demos recorded and published**; protocol pre-registered | |
+| 6 | 4 – 10 Jan | **Checkpoint frozen** | |
+| 7 | 11 – 17 Jan | **L1–L4 built and validated**; sim context run | |
+| 8 | 18 – 24 Jan | Real trials ≥50% | |
+| 9 | 25 – 31 Jan | Real trials complete | |
+| 10 | 1 – 7 Feb | Buffer + analysis; **results frozen** | |
+| 11 | 8 – 14 Feb | Full first draft | |
+| 12 | 15 – 21 Feb | Internal review; figures final | |
+| 13 | 22 Feb – 1 Mar | **Submit**; arXiv | |
+| 14 | 2 – 7 Mar | Release dataset, checkpoint, code; FYP report from the paper | |
 
 ## Gates
 
-| Gate | Question | Week | Fallback if it fails |
+The ladder does not depend on our data, so every gate runs on the **released base SmolVLA checkpoint** while the arm is still being brought up, and is re-run on the frozen checkpoint in week 7.
+
+| Gate | Question | Week | Fallback |
 |---|---|---|---|
-| G1 | Does SmolVLA (FP32 PyTorch) run on the Jetson within 8 GB, and at what latency? | 2 | Reduce input resolution / camera count, or adjust the action-chunk size; record the cause |
-| G2 | Does SmolVLA export to ONNX, including the flow-matching action expert (10 denoising steps unrolled, spec §10.4)? | 3 | Export only the VLM backbone to TensorRT and keep the action expert in PyTorch; report it as a finding |
-| G3 | How many layers does INT8 TensorRT actually run in INT8 (layer-acceptance log)? | 3 | If very few, keep L4 and report the collapse as a finding |
-| G4 | Do MuJoCo and the policy fit in 8 GB together on the Jetson? | 4 | Run MuJoCo on the workstation, using SmolVLA's async inference (robot client ↔ policy server) as the bridge; measure transport latency separately |
+| G1 | Does SmolVLA (FP32 PyTorch) run on the Jetson within 8 GB, at what latency? | 1 | Reduce resolution / camera count / chunk size; record the cause |
+| G2 | Does SmolVLA export to ONNX, including the flow-matching expert (10 steps unrolled)? | 2 | VLM backbone in TensorRT, action expert in PyTorch; report as a finding |
+| G3 | How many layers does INT8 TensorRT actually run in INT8? | 3 | Keep L4, report the collapse as a finding |
+| G4 | Do MuJoCo and the policy fit in 8 GB together on the Jetson? | 3 | MuJoCo on the workstation via `lerobot-policy-server`; measure transport latency separately |
+
+## Rules that save time
+
+- **Use LeRobot's tools, don't rebuild them:** `lerobot-setup-motors`, `-calibrate`, `-teleoperate`, `-record` (data), `-train`, `-rollout` (evaluation), `-policy-server` (remote inference). The sim already runs as `--robot.type=sim` (PR #13), so sim and real use the same commands.
+- **Datasets stay in LeRobot's units as `lerobot-record` writes them** (`so_follower`, `<joint>.pos`, arm joints in degrees by default). Converting would mean rebuilding LeRobot's recording and rollout tools. Public datasets differ: `lerobot/svla_so101_pickplace` uses the older −100…100 scale, so a checkpoint trained on it runs on our arm only with `--robot.use_degrees=false`.
+- **One task** for the main paper. A second task is CoRL/ICRA extension material.
+- **Sim context reuses the existing MuJoCo scene** for resource metrics; a task-matched sim scene is built only if time allows.
+- **TensorRT engines are built on the Jetson** (engines are tied to the GPU they were built on); ONNX export can run on the workstation.
 
 ---
 
-## Week 1 — 30 Nov – 6 Dec · Hardware bring-up
+## Week 1 — 30 Nov – 6 Dec · Bring-up · G1
 
 **A. SO-101 arm**
-- [ ] Inspect the assembly of both arms; check the cables and the power supply for each arm (leader/follower voltages differ)
-- [ ] Set servo IDs and baud rate (`lerobot-setup-motors`) for the follower, then the leader
-- [ ] Clamp the follower to the work table at a fixed, marked position
-- [ ] Add udev rules for stable serial names for the leader and follower
-- [ ] Calibrate the follower and leader (`lerobot-calibrate`); back up the calibration files outside the repo
-- [ ] Teleoperation smoke test (`lerobot-teleoperate`): full range on every joint, gripper open/close
-- [ ] Check every servo's temperature after 15 minutes of continuous teleoperation
-
-**B. Jetson Orin Nano**
-- [ ] Flash JetPack 6.2.2 (TensorRT 10.3), matching [1] (spec §10.2); install an NVMe SSD if available; configure swap
-- [ ] Set `MAXN_SUPER` (`nvpmodel` mode 2) as the experiment power mode, matching [1]; record it and the `jetson_clocks` setting
-- [ ] Install a CUDA-enabled PyTorch build for Jetson and TensorRT (from JetPack); verify with a GPU matmul test
-- [ ] Create the project venv on the Jetson; `pip install -e .`; tests pass
-- [ ] Check that `tegrastats` logging to file works; check whether on-board power rails are readable
-
-**C. Task & environment research**
-- [ ] Shortlist 2–3 tasks from spec §10.1 (published SmolVLA baselines). Criteria: SmolVLA success roughly 30–70%, language/distractor potential, fast reset, can be modelled in MuJoCo
-- [ ] For each candidate, note from its source paper: objects, workspace size, success criterion, episode length, camera layout
-- [ ] Compare the enclosure options in spec §10.2: cardboard backdrop [11] or light box [12]
-- [ ] Download `lerobot/svla_so101_pickplace` and the candidate tasks' public datasets; check episode length, camera framing and action representation
-
-**Exit:** the follower is teleoperated by the leader; the Jetson runs PyTorch on its GPU; there is a task shortlist with a published baseline for each task.
-
-## Week 2 — 7 – 13 Dec · Decide task, environment, cameras · G1
-
-**A. Cameras & workspace**
-- [ ] Build the enclosure chosen in week 1 (cardboard backdrop or light box); clamp the arm at a marked position
-- [ ] 3D-print the camera mounts ([11] / [12] designs); mount the cameras; test at 640×480 and 30 fps on both the workstation and the Jetson (USB bandwidth with all cameras connected)
-- [ ] Fix lighting and table surface; photograph the reference setup
-- [ ] Fix camera exposure, white balance and focus settings (`configs/cameras.yaml`)
-
-**B. G1 — SmolVLA on Jetson**
-- [ ] Load the base SmolVLA checkpoint on the Jetson; run inference on dummy observations
-- [ ] Record peak memory, per-call latency and chunk length → decide G1
-- [ ] Start a SmolVLA → ONNX export spike on the workstation: CPU-traced, with the 10-step flow-matching loop unrolled
-
-**C. Decisions**
-- [ ] Decide the task(s) and environment from the shortlist; record the published SmolVLA baseline we will compare L1 against
-- [ ] Order the task objects (match the source paper's objects where possible)
-- [ ] Decide the camera setup; if it differs from front + wrist, update `schema.py` in its own PR
-- [ ] Write the instruction set (and distractor/instruction variation, if used), success criterion and episode length; update `configs/task_*.yaml.example`
-- [ ] Adapt [13]'s failure taxonomy to the chosen task (grasp instability, repetition loop, state mismatch, precision misalignment); define the partial-credit score [9]
-- [ ] Log the decisions in `decisions.md`; close the open items in `specification.md` §9
-
-**Exit:** task, environment and cameras are fixed and logged, along with the baseline to compare against; G1 is decided.
-
-## Week 3 — 14 – 20 Dec · Real backend · G2, G3
-
-**A. `backends/real.py`**
-- [ ] Implement `RobotBackend` on top of LeRobot's SO-101 follower; add `lerobot` as a project dependency
-- [ ] Convert units to the schema: arm joints → radians, gripper → 0 = closed / 100 = open; reject out-of-range actions. Check [12]'s calibration-normalized action before fixing the conversion
-- [ ] Read camera frames through the backend in `schema.CAMERA_KEYS` order and shape
-- [ ] Add a hardware-free test entry to `BACKEND_FACTORIES` (mocked bus/camera); add real-hardware tests that are skipped by default
-- [ ] On hardware: check that `get_observation()`/`send_action()` round-trip matches teleop poses
+- [ ] Check each arm's power supply voltage and cables; connect directly, no USB hub
+- [ ] `lerobot-setup-motors` for the follower, then the leader (fixes IDs and baud rate)
+- [ ] Staged write test on one motor first if registers still look wrong after setup
 
-**B. G2 / G3 — export**
-- [ ] Finish the ONNX export (VLM + action expert); confirm ONNX Runtime outputs match PyTorch → decide G2
-- [ ] Build test engines on the Jetson for FP32, FP16 and INT8 (FP32 input/output boundaries, dummy calibration); save layer-acceptance logs → decide G3
+**B. Jetson**
+- [ ] Choose JetPack: the repo and LeRobot need **Python 3.12**; JetPack 6.2.2 ships 3.10. Confirm a working CUDA PyTorch on 3.12 before flashing, otherwise use JetPack 7.x and note the difference from [1]
+- [ ] Flash; NVMe + swap; `MAXN_SUPER`; record `nvpmodel` and `jetson_clocks`
+- [ ] Project venv, `pip install -e .`, tests pass; `tegrastats` logging to file
+- [ ] **G1:** base SmolVLA on dummy observations — peak memory, latency, chunk length
 
-**C. Sim scene for the chosen task**
-- [ ] Model the chosen task's objects and workspace in `so101.xml` / the `workspace:` config, matching real dimensions
-- [ ] Match sim camera poses and FOV to the real cameras; compare sim and real frames side by side
-- [ ] Implement a sim success check for the task's success criterion
+**C. Task research**
+- [ ] Shortlist 2–3 tasks from spec §10.1 with SmolVLA success ~30–70%
+- [ ] Order a front camera (wrist works, front missing)
 
-**Exit:** `real.py` merged; G2 and G3 decided; the sim scene for the task renders.
+## Week 2 — 7 – 13 Dec · Arm working, task fixed · G2
 
-## Week 4 — 21 – 27 Dec · Recording pipeline · G4
+**A. Arm**
+- [ ] `lerobot-calibrate` follower and leader; back up calibration files
+- [ ] `lerobot-teleoperate`: full range on every joint; servo temperatures after 15 min
 
-**A. Recording pipeline (real)**
-- [ ] Recording loop: leader → follower teleop through `real.py`, written as a LeRobotDataset at 30 Hz
-- [ ] Episode controls (start/stop/re-record/discard), reset prompt, task instruction stored per episode
-- [ ] Check: dataset loads in LeRobot, videos decode, state/action units match `schema.py`
-- [ ] Write the reset procedure and a recording checklist; vary object placement across episodes
+**B. Export**
+- [ ] **G2:** ONNX export of base SmolVLA (CPU-traced, 10 steps unrolled); ONNX Runtime matches PyTorch
+- [ ] Check `eetmie/jetson-orin-nano-vla` (SmolVLA → TensorRT FP16 on Orin Nano) for reusable export code
 
-**B. G4 — MuJoCo on Jetson**
-- [ ] Run the task scene headless (`MUJOCO_GL=egl`) on the Jetson at the evaluation camera resolution
-- [ ] Run MuJoCo and SmolVLA together; record peak memory and loop rate → decide G4
-- [ ] If G4 fails: set up SmolVLA's async inference as the bridge (policy server on the Jetson, robot client next to MuJoCo on the workstation)
+**C. Decisions** (log in `decisions.md`, close spec §9)
+- [ ] Task, objects, success criterion, partial-credit score, instruction(s)
+- [ ] Camera setup; if not front + wrist, `schema.py` change in its own PR
+- [ ] Order task objects
 
-**C. Evaluation protocol & pilot training**
-- [ ] Write the pre-registered protocol: trial counts, interleaving schedule, metric definitions (incl. recovery rate and the three-way labels successful / suboptimal / failure), failure labels, analysis plan
-- [ ] Define fixed test scenes [12]: starting layouts per task, each saved as a reference image; build the camera-overlay tool used to reproduce them
-- [ ] Fix the INT8 calibration-set rule (≈100 observations, drawn from varied episodes)
-- [ ] Set up the training environment on RunPod / the workstation (`lerobot-train`, Hugging Face Hub access); start a pilot fine-tune on `lerobot/svla_so101_pickplace` (pipeline test only)
+## Week 3 — 14 – 20 Dec · Cell + recording · G3, G4
 
-**Exit:** a 5-episode test dataset records and loads cleanly; G4 is decided; the protocol and test scenes are written; the pilot fine-tune is running.
+**A. Cell & recording**
+- [ ] Enclosure, lighting, camera mounts; fix exposure/white balance; photograph the reference setup
+- [ ] `lerobot-record` with `so101_follower` + `so101_leader` at 30 fps; 5-episode test dataset loads and decodes
 
-## Week 5 — 28 Dec – 3 Jan · Pilot, end to end
+**B. Ladder on base checkpoint**
+- [ ] Build FP32 / FP16 / INT8 engines on the Jetson; save layer-acceptance logs → **G3**. `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 but still works on 10.3; explicit Q/DQ quantization (ModelOpt) is the fallback
+- [ ] One script: ONNX → engines (L2–L4), so week 7 is a re-run, not new work
 
-**A. Pilot data**
-- [ ] Record ~10 pilot episodes; review the videos for framing, motion blur and dropped frames
-- [ ] Fix any problems found in recording, setup or reset
+**C. G4 + training setup**
+- [ ] **G4:** MuJoCo (`MUJOCO_GL=egl`) + SmolVLA together on the Jetson; if not, `lerobot-policy-server` bridge
+- [ ] RunPod/workstation `lerobot-train`; start pilot fine-tune on `lerobot/svla_so101_pickplace`
 
-**B. Pilot training**
-- [ ] Finish the pilot fine-tune on `svla_so101_pickplace`; log it in `experiments.md`
-- [ ] Run the pilot checkpoint on our arm from the workstation; confirm that actions move the arm sensibly (expect poor success: different cell)
-- [ ] Short fine-tune on our own pilot episodes, to check that our dataset trains
+## Week 4 — 21 – 27 Dec · Pilot loop
 
-**C. Evaluation harness**
-- [ ] Episode runner over `RobotBackend`: reset → run policy → score → log, same code for sim and real
-- [ ] Logging: per-step inference latency and loop latency, `tegrastats` sampler, power, episode time, outcome, partial-credit score, test-scene ID
-- [ ] Generator for the interleaved trial schedule (shuffled across L1–L4)
+- [ ] Record ~10 pilot episodes; review framing, blur, dropped frames; fix the setup
+- [ ] Pilot checkpoint → `lerobot-rollout` on our arm with `--robot.use_degrees=false` (matches its dataset's scale; expect low success: different cell)
+- [ ] Write the reset procedure; define fixed test scenes with reference images
+- [ ] Record demos toward 25
 
-**Exit:** the whole pipeline (record → train → act on the arm) has run once on pilot data.
+## Week 5 — 28 Dec – 3 Jan · Data complete
 
-## Week 6 — 4 – 10 Jan · Data collection (1/2)
+- [ ] Record the remaining demos to 50; re-record poor ones; log sessions in `sessions.md`
+- [ ] Push `so101_{task}_real_v1_50ep` to the Hub
+- [ ] **Pre-register the protocol**: trial counts, interleaved schedule, metrics, failure labels, analysis plan
+- [ ] Analysis scripts (Wilson + bootstrap CIs, trade-off plots, invariance table) tested on pilot logs
 
-**A. Recording**
-- [ ] Record ~50% of the target demonstrations (50 per task in total [11], [12]), varying object placement across the workspace
-- [ ] Do a daily QA pass on each session; log every session in `sessions.md`
+## Week 6 — 4 – 10 Jan · Train & freeze
 
-**B. Inference pipeline on Jetson**
-- [ ] Policy runner on the Jetson consuming `RobotBackend` observations (real arm connected to the Jetson)
-- [ ] If G4 failed: wire up the async-inference bridge for sim (workstation MuJoCo ↔ Jetson policy server)
-- [ ] Run the pilot checkpoint at L1 on the Jetson against the real arm, end to end
+- [ ] Fine-tune SmolVLA on our 50 demos (start from 40k steps); log in `experiments.md`
+- [ ] Pick the step by held-out action error + a few real trials; **freeze** and push
+- [ ] Extract the INT8 calibration set (~100 observations, varied episodes)
 
-**C. Export tooling**
-- [ ] Script the ONNX export → TensorRT engine build (L2–L4) as one reproducible command (`IInt8EntropyCalibrator2` for L4)
-- [ ] Script the fidelity check: action deviation versus L1 on real observations, normalized per action dimension
+## Week 7 — 11 – 17 Jan · Ladder + sim context
 
-**Exit:** half the dataset is recorded; the pilot checkpoint runs on the Jetson against the arm.
+- [ ] Re-run the week 3 script on the frozen checkpoint → L2–L4
+- [ ] Fidelity vs L1 on real observations; standalone latency (protocol [1]) and memory per level
+- [ ] Sim context: L1–L4 interleaved, high trial count, run overnight
+- [ ] Real-arm pilot: 3–5 trials per level; check the failure-labelling guide
 
-## Week 7 — 11 – 17 Jan · Data collection (2/2)
+## Weeks 8–9 — 18 – 31 Jan · Real context
 
-**A. Recording**
-- [ ] Record the remaining demonstrations; re-record failed or poor episodes
-- [ ] Do a final dataset QA pass; push to the Hugging Face Hub (`so101_{task}_real_v1_{n}ep`)
+- [ ] Interleaved L1–L4 trials to ≥30 per level; log servo temperature per trial
+- [ ] Label each trial the same day (outcome, partial credit, failure mode, recovery)
+- [ ] Update analysis after each session; check drift
 
-**B. Calibration & latency**
-- [ ] Extract the INT8 calibration set from the final dataset (rule fixed in week 4)
-- [ ] Validate the latency measurement against [1]'s protocol: 20 warmup iterations, non-default CUDA stream, byte-identical inputs, ≥15 s runs, cross-check against `trtexec`
+## Week 10 — 1 – 7 Feb · Results frozen
 
-**C. Analysis tooling**
-- [ ] Analysis scripts: Wilson CIs, bootstrap CIs, trade-off plots, sim-vs-real invariance table, failure-mode distribution, recovery rate, energy per successful task
-- [ ] Run them on the pilot logs from weeks 5–6
+- [ ] Re-run invalid trials; final statistics and figures; invariance check (sim vs real resources)
+- [ ] **Freeze results** — no new trials after this
 
-**Exit:** the dataset is complete and published; the measurement and analysis tooling is validated.
+## Weeks 11–13 — 8 Feb – 1 Mar · Paper
 
-## Week 8 — 18 – 24 Jan · Train & freeze
+- [ ] 14 Feb: full draft (method, setup, results, limitations)
+- [ ] 21 Feb: internal review by all three + supervisor; figures final
+- [ ] 28 Feb: final pass; demo video; **submit 1 Mar**; post to arXiv
 
-**A. Training**
-- [ ] Full SmolVLA fine-tune on the real dataset, starting from [12]'s 40k-step budget; log every run in `experiments.md`
-- [ ] Evaluate intermediate checkpoints with offline action error on held-out episodes and pick the step
-- [ ] **Freeze the checkpoint** (`smolvla_{task}_real_v1@{step}`); push it to the Hub
+## Week 14 — 2 – 7 Mar · Release
 
-**B. Sanity checks (no metrics)**
-- [ ] Optional: run the frozen checkpoint in workstation MuJoCo at L1
-- [ ] Real-arm check at L1 on the Jetson, a handful of trials; compare against the published baseline chosen in week 2 and investigate the setup if it is far off
+- [ ] Dataset card, checkpoint, engine build scripts, README reproduction steps; tag a release
+- [ ] FYP report and presentation built from the paper
 
-**C. Dry run**
-- [ ] Dry-run the full evaluation harness in sim with the pilot engines; fix any logging gaps
+## After submission
 
-**Exit:** the checkpoint is frozen; the sanity checks have run.
-
-## Week 9 — 25 – 31 Jan · Precision ladder
-
-**A. Engine builds**
-- [ ] Build L2 (FP32 TensorRT), L3 (FP16 TensorRT) and L4 (INT8 TensorRT, entropy calibration) from the frozen checkpoint
-- [ ] Save layer-acceptance logs and engine sizes on disk
-
-**B. Validation**
-- [ ] Fidelity check of L2–L4 against L1 on real observations
-- [ ] Standalone latency and memory benchmark per level on the Jetson (at the fixed `nvpmodel` mode)
-
-**C. Deployment**
-- [ ] Deploy all four levels on the Jetson; confirm each one drives the sim and the real arm through the same runner
-- [ ] Finalize the trial schedule for weeks 10–12
-
-**Exit:** L1–L4 are built, validated and runnable on the Jetson.
-
-## Week 10 — 1 – 7 Feb · Sim context + real pilot
-
-**A. Sim evaluation**
-- [ ] Run the sim context for L1–L4, interleaved, at high trial counts (as fixed in the protocol)
-- [ ] Check the logs are complete after each batch
-
-**B. Real-arm protocol pilot**
-- [ ] 3–5 trials per level, interleaved, from the fixed test scenes; time the reset with the overlay tool; refine the reset procedure
-- [ ] Check that the failure-labelling guide works on the real trials
-
-**C. Analysis**
-- [ ] First pass of analysis on the sim results
-
-**Exit:** the sim context is complete; the real-arm protocol is confirmed.
-
-## Week 11 — 8 – 14 Feb · Real context (1/2)
-
-**A + B. Real-arm trials**
-- [ ] Interleaved L1–L4 trials toward ≥30 per level per task; log servo temperature with every trial
-- [ ] Label each trial (three-way label, partial-credit score, primary failure mode, recovery events), reviewing the video in the same session
-
-**C. Analysis**
-- [ ] Update the analysis after each session; check for drift across sessions
-
-**Exit:** ≥50% of the real-context trials are done.
-
-## Week 12 — 15 – 21 Feb · Real context (2/2)
-
-**A + B. Real-arm trials**
-- [ ] Finish the remaining trials to ≥30 per level per task
-- [ ] Re-run trials invalidated by setup faults (log the reasons)
-
-**C. Analysis**
-- [ ] Invariance check: compare sim and real latency, memory and power per level; investigate any shift
-
-**Exit:** all evaluation data is collected.
-
-## Week 13 — 22 – 28 Feb · Analysis
-
-**A. Results**
-- [ ] Final statistics: success rate with Wilson CIs, completion time, bootstrapped differences between levels
-- [ ] Trade-off plots (robot vs system metrics, L1–L4, sim and real); energy per successful task
-- [ ] Failure-mode breakdown and recovery rate per level
-- [ ] Compare L1 with the published SmolVLA baseline for the task (spec §10.1)
-
-**B. Buffer**
-- [ ] Reserved for re-running any trials that are missing or invalid
-
-**C. Docs**
-- [ ] Update `ARCHITECTURE.md`, `decisions.md`, `experiments.md` and `sessions.md` to their final state
-
-**Exit:** results are final.
-
-## Week 14 — 1 – 7 Mar · Release & write-up
-
-**A. Release**
-- [ ] Publish the dataset (with a dataset card), the frozen checkpoint and the engine build scripts
-- [ ] Code cleanup; README reproduction steps; tag a release
-
-**B. Report**
-- [ ] Write up results: methods, results, trade-off discussion, limitations (including real-data policy performance in sim)
-
-**C. Presentation**
-- [ ] Final presentation slides and demo video of L1–L4 on the real arm
-
-**Exit:** project delivered.
+- Mar–May: dataset paper for NeurIPS D&B; workshop versions
+- If 1 Mar was missed: main paper to CoRL 2027 (~late May)
+- If IROS rejects (~late June): revise with reviews → ICRA 2028 (~Sep); a second task strengthens the resubmission

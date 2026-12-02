@@ -44,8 +44,8 @@ Measure the trade-off between computational efficiency and manipulation performa
 
 ```
  Real data collection ──▶ Training ──▶ Export & precision ladder ──▶ Deployment ──▶ Inference ──▶ Evaluation ──▶ Analysis
- (SO-101 teleop,          (SmolVLA      (ONNX → TensorRT,              (engines to    (policy on    (sim + real    (§7)
-  LeRobot)                 fine-tune,    workstation GPU)               Jetson)        Jetson)       arm, §6)
+ (SO-101 teleop,          (SmolVLA      (ONNX: workstation,            (engines to    (policy on    (sim + real    (§7)
+  LeRobot)                 fine-tune,    TensorRT: Jetson)              Jetson)        Jetson)       arm, §6)
                            GPU)
                               │
                               └──▶ optional sanity check: workstation MuJoCo, FP32 (no metrics recorded)
@@ -53,8 +53,8 @@ Measure the trade-off between computational efficiency and manipulation performa
 
 ### 5.1 Data collection
 - Main data source: leader-follower teleoperation on the real SO-101, recorded as a LeRobotDataset. Target ≈50 episodes per task, the usual SO-101 count [11], [12]; leader-follower collection follows [1].
-- Recorded data must follow `schema.py` (joint order, radians for arm joints, gripper 0 = closed / 100 = open). Data recorded with LeRobot's native units must be converted, never mixed.
-- **Simulation data collection is frozen at its current state** (`PickPlaceController`, 94/100 scripted pick-place success). No sim dataset is used for training.
+- Recorded data stays in LeRobot's units as `lerobot-record` writes them: `robot_type: so_follower`, `<joint>.pos` names, arm joints in degrees (`use_degrees=True`, the default), gripper 0 = closed / 100 = open. `schema.py` keeps radians internally; the recorder converts at the dataset boundary. Datasets on a different scale (e.g. `lerobot/svla_so101_pickplace`, −100…100) are never mixed with ours.
+- **Simulation data collection is frozen.** No sim dataset is used for training.
 - Names follow `CLAUDE.md`'s naming conventions; each recording session is logged in `sessions.md`.
 
 ### 5.2 Training
@@ -71,7 +71,7 @@ All levels are built from the frozen checkpoint.
 | L3 | FP16, TensorRT | Standard deployment precision |
 | L4 | INT8, TensorRT, entropy-calibrated [17] | Aggressive precision. Calibrated on ≈100 preprocessed real observations drawn from varied episodes [1] |
 
-ONNX export is traced on CPU, the workaround [1] used for a constant-folding defect. Each engine's layer-level precision acceptance is logged, and its numerical fidelity is checked against L1 before it is evaluated.
+ONNX export is traced on CPU, the workaround [1] used for a constant-folding defect. TensorRT engines are built on the Jetson itself, since an engine is tied to the GPU and TensorRT version that built it. Each engine's layer-level precision acceptance is logged, and its numerical fidelity is checked against L1 before it is evaluated.
 
 ### 5.4 Deployment and inference
 - The policy always runs on the Jetson, at every ladder level. If inference latency exceeds the action-chunk period, asynchronous chunk execution [16] is the reference approach.
@@ -122,6 +122,8 @@ One frozen checkpoint is evaluated at all four ladder levels in two contexts:
 | A policy fine-tuned on real data performs poorly in MuJoCo | Expected, given the visual gap between sim and real. The sim context still yields valid resource metrics, and its task metrics are reported as-is |
 | Real-robot trial burden exceeds available time | Run the full grid in sim first, then restrict real trials to the most informative conditions |
 | Servo thermal drift biases late trials | Interleave conditions and log temperature with each trial |
+| JetPack 6.2.2 ships Python 3.10, while this repo and LeRobot require Python 3.12 | Resolve in week 1 before flashing: a working CUDA PyTorch on 3.12, or a JetPack with 3.12; record any deviation from [1] |
+| `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 (still works on 10.3) | Keep it to match [1]; fall back to explicit Q/DQ quantization (ModelOpt) if it fails |
 
 ## 9. Open decisions
 
@@ -168,7 +170,7 @@ Tasks where SmolVLA succeeds well below or well above the middle (e.g. 5% or nea
 | Collection method | [1], [12] | Leader-follower teleoperation, object placement varied across episodes |
 | Fine-tuning budget | [9], [12] | Start from [12]'s 40k steps; [9] used up to 200k for real tasks |
 | Joint-unit normalization | [12] | Calibration-normalized "universal action"; reference for `real.py`'s unit conversion |
-| Pipeline pilot data | [9] | `lerobot/svla_so101_pickplace`, so the pipeline can be tested before our own recording. Pilot only, never final training (different cell) |
+| Pipeline pilot data | [9] | `lerobot/svla_so101_pickplace`, so the pipeline can be tested before our own recording. Pilot only, never final training (different cell). Recorded on the −100…100 scale: run its checkpoints with `--robot.use_degrees=false` |
 
 ### 10.4 Export and deployment
 
