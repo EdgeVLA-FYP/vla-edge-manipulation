@@ -35,7 +35,7 @@ Measure the trade-off between computational efficiency and manipulation performa
 | Arm | SO-101 (Seeed SO-ARM101) leader-follower pair |
 | Edge device | NVIDIA Jetson Orin Nano 8 GB unified memory; `nvpmodel` power mode fixed and stated with every result |
 | Training compute | Workstation GPU / RunPod GPU instances |
-| Simulator | MuJoCo, vendored SO-101 model (`assets/robotstudio_so101/`) |
+| Simulator | MuJoCo, vendored SO-101 model (`assets/robotstudio_so101/`, from TheRobotStudio SO-ARM100 [18]) |
 | Frameworks | LeRobot [10] (data and training); ONNX → TensorRT (deployment) |
 | Cameras | **Open** (§9). `schema.py`'s front + wrist RGB at 640×480 is the current baseline |
 | Control/recording rate | 30 Hz (`schema.FPS`) |
@@ -103,7 +103,7 @@ One frozen checkpoint is evaluated at all four ladder levels in two contexts:
 **Robot metrics:**
 - Success rate, reported with Wilson confidence intervals.
 - Task completion time.
-- Failure mode, labelled on every failed trial. The taxonomy's structure follows [13] and will be defined together with the task (§9). Graded outcome metrics [14] are an option once the task is fixed.
+- Failure mode, labelled on every failed trial. The taxonomy's structure follows [13] and will be defined together with the task (§9). Graded outcome metrics [11], [14] are an option once the task is fixed.
 
 **Trade-off analysis:** robot metrics plotted against system metrics across L1–L4, for each context.
 
@@ -218,3 +218,4 @@ Tasks where SmolVLA succeeds well below or well above the middle (e.g. 5% or nea
 | 15 | T. Jiang, X. Tan, S. Wheeler, L. Sun, T. W. Ayalew, M. Walter, "What Are We Actually Benchmarking in Robot Manipulation?," arXiv:2606.04233, 2026 | Statistical protocol |
 | 16 | K. Black, M. Y. Galliker, S. Levine, "Real-Time Execution of Action Chunking Flow Policies," arXiv:2506.07339, 2025 | Action-chunk latency handling |
 | 17 | H. Wu, P. Judd, X. Zhang, M. Isaev, P. Micikevicius, "Integer Quantization for Deep Learning Inference: Principles and Empirical Evaluation," NVIDIA, arXiv:2004.09602, 2020 | INT8 calibration |
+| 18 | TheRobotStudio, "SO-ARM100 / SO-101 Open-Source Robot Arm," simulation models and hardware documentation (Apache-2.0) | Source of the vendored MuJoCo SO-101 model |
