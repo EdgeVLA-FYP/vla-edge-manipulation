@@ -43,7 +43,8 @@ docs/
   specification.md     what the project studies and how
   roadmap.md           week-by-week plan
   ARCHITECTURE.md      current system design — living doc, edited in place as it evolves
-  decisions.md         append-only decision log — the dated *why* behind changes
+  decisions.md         append-only decision log (DECISION-NN) — the dated *why* behind changes
+  decisions_to_take.md open decisions in the order to resolve them; remove an entry once decided
   experiments.md       append-only checkpoint/training-run registry
   sessions.md          append-only dataset-recording session log
 ```
@@ -68,4 +69,13 @@ Each contributor's machine may differ; don't assume a specific OS/GPU. What shou
 
 ## Where things actually stand
 
-This file deliberately doesn't say "we are on Phase N." For the current state of the project, read (in this order): `docs/ARCHITECTURE.md` (current system design), `docs/decisions.md` (the dated *why* behind changes, most recent last), `docs/experiments.md` / `docs/sessions.md` (what's actually been run), then open PRs/issues on `EdgeVLA-FYP/vla-edge-manipulation`.
+`docs/` is the source of truth for the current understanding of the project; read it before starting work, in this order:
+
+1. `docs/specification.md` — what the project studies and how (objectives, ladder, protocol, metrics, what we adapt from existing work).
+2. `docs/roadmap.md` — week-by-week plan to the IROS 2027 deadline, with gates.
+3. `docs/decisions.md` — decisions taken (`DECISION-NN`, dated, most recent last).
+4. `docs/decisions_to_take.md` — decisions still open, in resolution order; don't assume an answer to any of them.
+5. `docs/ARCHITECTURE.md` — current system design and folder responsibilities.
+6. `docs/experiments.md` / `docs/sessions.md` — what has actually been run and recorded.
+
+Then open PRs/issues on `EdgeVLA-FYP/vla-edge-manipulation`. This file deliberately doesn't say "we are on Phase N"; the docs above are where that lives.
