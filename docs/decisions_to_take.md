@@ -2,6 +2,8 @@
 
 Open decisions, ordered so that no decision depends on one that comes later. Resolve them top to bottom. When one is decided, log it in `decisions.md` (dated, with the reason), update `specification.md` in a separate PR, and remove the entry here.
 
+**Board priority.** For any decision that depends on the Jetson, options from papers that ran on our board (Orin Nano 8 GB or Orin Nano Super: [1], [19], [21], [22], [35]) come first and weigh most. Papers on other boards (AGX Orin: [2], [20], [23]; Thor: [25], [26]; Orin NX: [36]) are listed after, marked "other board", and are not baselines. Papers with no Jetson ([9], [24], [29] and others) inform model and protocol choices only.
+
 Option details and sources are in `specification.md` §10; this file keeps the short form and the order. *Check* marks a paper that probably reports the value but where it was not found in the extracted text.
 
 **Hard ordering constraints**
@@ -22,20 +24,20 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 - Also decides: whether the proposal docx is updated to match; whether the dataset stays an objective (current intent: yes).
 
 **A2. Jetson software stack.** *Needed: week 1, before flashing. Depends on: A1.*
-- Options: JetPack 6.2.2 + TensorRT 10.3 (matches [1]; INT8 calibrator still available); newer TensorRT such as 10.11 on L4T R36.4.4 ([19]); JetPack 7.x. Repo and LeRobot need Python 3.12, JetPack 6.2.2 ships 3.10.
+- Options (all on our board): JetPack 6.2.2 + TensorRT 10.3 ([1]; INT8 calibrator still available); newer TensorRT such as 10.11 on L4T R36.4.4 ([19]); [22] FP16 with fused SDPA. JetPack 7.x has no Orin Nano paper behind it. Repo and LeRobot need Python 3.12, JetPack 6.2.2 ships 3.10.
 - Consequence: TensorRT 11 removes `IInt8EntropyCalibrator2`, so this decides which INT8 path exists (E4).
-- Checks: [21] (Jetson configuration).
-- Power mode (`nvpmodel`), decided with the stack: `MAXN_SUPER` ([1], [22]; the roadmap's current plan); 15 W ([35]); or `MAXN_SUPER` plus one 15 W pass so energy is comparable with [35]. [19] did not record its mode. It changes latency and energy, so fix it before G1. `MAXN_SUPER` needs an Orin Nano Super on JetPack 6.2 or later. Record `nvpmodel` and `jetson_clocks` every session (A3).
+- Checks: [21] (8 GB Orin Nano; its Jetson configuration).
+- Power mode (`nvpmodel`), decided with the stack: `MAXN_SUPER` ([1], [22]; the roadmap's current plan); 15 W ([35], an Orin Nano Super at 15 W DVFS; it notes this is not the highest Super mode); or `MAXN_SUPER` plus one 15 W pass so energy is comparable with [35]. [19] did not record its mode. It changes latency and energy, so fix it before G1. `MAXN_SUPER` needs an Orin Nano Super on JetPack 6.2 or later. Record `nvpmodel` and `jetson_clocks` every session (A3).
 
 **A3. What is archived every session.** *Needed: before the first G1 measurement. Depends on: A2.*
 - Options: [1] `tegrastats` memory, swap, RSS, CPU; [35] VDD_IN power, 30 warm-ups with thermal stabilization; [19] lists what it failed to archive (memory SKU, power mode, clock state, link rate, action rate); also board variant, cooling, ambient temperature, servo temperature. [22] reports voltage transients that can reset the Jetson without isolated supply.
 
 **A4. Measurement definitions.** *Needed: before G1 numbers are used. Depends on: A2, A3.*
-- Latency boundary: component, policy-only, request round trip, camera-to-action, whole episode ([19], [1], [22]). Record all; choose the reported one. *Check* [25], [26] for their stage definitions.
-- Latency protocol: [1] (20 warm-ups, non-default CUDA stream, ≥15 s, `trtexec` cross-check); [19] (50 synchronised calls; 100 warm-ups and 1,000 iterations for component engines); [35] (30 warm-ups, 300 calls).
+- Latency boundary: component, policy-only, request round trip, camera-to-action, whole episode ([19], [1], [22]; [21] reports inference latency excluding transport). Record all; choose the reported one. Other board: *check* [25], [26] for their stage definitions.
+- Latency protocol: [1] (20 warm-ups, non-default CUDA stream, ≥15 s, `trtexec` cross-check); [19] (50 synchronised calls; 100 warm-ups and 1,000 iterations for component engines); [35] (30 warm-ups, 300 calls). All three on our board.
 - Memory: [1] `tegrastats` plus swap; [19] stored size and peak allocation.
-- Power and energy: [35] idle-subtracted from VDD_IN; [26] GPU and CPU rails; [23] total system; [6] power meter. [1] measured none.
-- Reference numbers as a sanity range only: [1], [22], [19].
+- Power and energy: [35] idle-subtracted from VDD_IN (our board). Other boards: [26] GPU and CPU rails; [23] total system; [36] module supply rail (Orin NX). [6] power meter. [1] measured none.
+- Reference numbers as a sanity range only: [1], [22], [19], and [21] (SmolVLA on 8 GB Orin Nano; median latency 353–457 ms and peak process RSS about 2 GB in its sweep; *check* the table before quoting).
 
 ## B. Task and cell (week 2–3)
 
@@ -64,7 +66,7 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 
 ## D. Training (week 4–6)
 
-**D1. Inference configuration, including chunk size.** *Needed: before D2 (chunk size is set at training time). Depends on: A4 (G1 latency), B6, pilot results.* Options: [9] chunk 50, 10 flow steps; released setting (10 steps, 1 executed, chunk 50) and selected (2, 20, 20) in [19]; [12] chunk 32, 32 executed; [22] horizon 20, prefix 10, 10 steps; synchronous vs asynchronous [9]. [9] sim results fall from 82.8 to 51.8 as executed actions go from 10 to 50. Run one pilot on the base checkpoint to confirm the choice.
+**D1. Inference configuration, including chunk size.** *Needed: before D2 (chunk size is set at training time). Depends on: A4 (G1 latency), B6, pilot results.* Options, our board first: released setting (10 steps, 1 executed, chunk 50) and selected (2, 20, 20) in [19]; [21] sweeps executed steps S with chunk 50 on Orin Nano (S = 16 gives 49/50, S = 50 gives 19/50 on its LIBERO-Object run); [22] horizon 20, prefix 10, 10 steps. No Jetson: [9] chunk 50, 10 flow steps, synchronous vs asynchronous, with sim results falling from 82.8 to 51.8 as executed actions go from 10 to 50; [12] chunk 32, 32 executed. Run one pilot on the base checkpoint to confirm the choice.
 
 **D2. Training recipe.** *Depends on: B1, C1, D1.* Options: step budget 40K [12], 100k (sim) or 200k (real) [9], fixed near LeRobot defaults [34]; batch 128 [12], 64 [9]; action expert only [9] vs LoRA [34]; compute 4× A6000 Ada [12]. *Check* [11], [13] (steps), [9] (hours), [34] (steps).
 
@@ -72,25 +74,25 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 
 ## E. Export and ladder (week 2–7, gates G2/G3)
 
-**E1. Export granularity.** *Needed: week 2 (G2). Depends on: A2.* Options: one graph with 10 steps unrolled; per-component graphs (vision, prefix, expert step) as in [19]. Steps unrolled: 10 [9]; 2, 5 or 10 [19]; adaptive [23].
+**E1. Export granularity.** *Needed: week 2 (G2). Depends on: A2.* Options: per-component graphs (vision, prefix, expert step) as in [19] (our board, fits 8 GB); one graph with 10 steps unrolled (no Orin Nano result for a monolithic build yet). Steps unrolled: 2, 5 or 10 [19]; 10 [9]; adaptive [23] (AGX Orin, other board).
 
 **E2. Instruction token width.** *Depends on: B2.* Options: 16, 24 or 32 tokens ([24] found 16 truncates and cuts success). Choose to cover our instruction.
 
 **E3. Engine settings.** *Depends on: A2, E1.* Options: FP32 input/output boundaries [1]; strongly typed vs flag-based precision.
 
-**E4. Ladder composition and INT8 path.** *Needed: week 3 (G3). Depends on: A2, E1, G3 result.* Options: L1–L4 as in the spec; add an explicit Q/DQ INT8 level; calibrator `IInt8EntropyCalibrator2` [1] vs none (weight-only, [19]); custom plugins ([20]) are out of scope.
+**E4. Ladder composition and INT8 path.** *Needed: week 3 (G3). Depends on: A2, E1, G3 result.* Options: L1–L4 as in the spec; add an explicit Q/DQ INT8 level; calibrator `IInt8EntropyCalibrator2` [1] vs none (weight-only, [19]), both on our board; custom plugins ([20], AGX Orin) are out of scope.
 
-**E5. Calibration and quantization settings.** *Needed: week 6. Depends on: E4, D3, C1.* Options: ~100 observations from varied episodes [1]; ten trajectories [20]; 512 samples [29]; closed-loop rollouts [31]; per-channel weights with max calibration, per-tensor activations [17]; layers kept in higher precision.
+**E5. Calibration and quantization settings.** *Needed: week 6. Depends on: E4, D3, C1.* Options: ~100 observations from varied episodes [1] (our board); other board or no Jetson: ten trajectories [20]; 512 samples [29]; closed-loop rollouts [31]; per-channel weights with max calibration, per-tensor activations [17]; layers kept in higher precision.
 
 **E6. Fidelity checks.** *Depends on: E3, E5.* Options: action deviation from L1 normalised per dimension [1]; full chunk identical check [1]; fixed-input parity check before rollouts [21].
 
 ## F. Evaluation design (week 3–5, pre-registered in week 5)
 
-**F1. Sim context design.** *Needed: week 3 (G4). Depends on: B1, A4.* Options: existing MuJoCo scene vs task-matched scene; MuJoCo on the workstation, on the Jetson, or both; transport HTTP/JSON with base64 PNG [19] (33.5–34.1 ms overhead), Protobuf over ZeroMQ [21], SmolVLA's async client [9]; scene alignment methods [4], [5], [33]. *Check* [3] (its simulators).
+**F1. Sim context design.** *Needed: week 3 (G4). Depends on: B1, A4.* Options: existing MuJoCo scene vs task-matched scene; MuJoCo on the workstation, on the Jetson, or both; transport, our board first: HTTP/JSON with base64 PNG [19] (33.5–34.1 ms overhead), Protobuf over ZeroMQ [21]; SmolVLA's async client [9] (no Jetson); scene alignment methods [4], [5], [33]. *Check* [3] (its simulators).
 
 **F2. Failure labels and recovery.** *Needed: before pilot trials (week 4). Depends on: B2, B3.* Options: [13]'s four labels; [34]'s stage ladder; a grounding label if distractors; one label per failed trial vs several ([13] counts several); recovery rate as recoveries over opportunities [13]; graded labels [11]. *Check* [14], [33].
 
-**F3. Trial counts, schedule and statistics.** *Depends on: B4, F2, pilot noise, weeks 8–9 capacity.* Options: 20 per level [1], [13]; 30 [11]; 40 per cell in blocks of 10 [34]; 45 [33]; 50 [19]. Interleaved conditions [1]. Wilson intervals [19], [33]; bootstrap; equivalence margin and power analysis (our own, not from a paper). [34]: re-testing one checkpoint differs by 2 successes in 10 on average.
+**F3. Trial counts, schedule and statistics.** *Depends on: B4, F2, pilot noise, weeks 8–9 capacity.* Options: 20 per level [1] (our board), 50 per setting [19], [21] (our board); 20 [13]; 30 [11]; 40 per cell in blocks of 10 [34]; 45 [33]. Interleaved conditions [1]. Wilson intervals [19], [33]; bootstrap; equivalence margin and power analysis (our own, not from a paper). [34]: re-testing one checkpoint differs by 2 successes in 10 on average.
 
 **F4. Invariance predictions and sim–real metrics.** *Depends on: A1, A4, F1, F3.* Options: strict invariance vs two tiers (predicted same, predicted different); Spearman, Pearson and MMRV [3], [4]; Pearson r [5]; Spearman and MMRV on a twin [33].
 
