@@ -18,11 +18,33 @@ SHARED (dataset format, policy I/O, training, evaluation)
 
 If a change requires touching anything outside `backends/` to make sim and real behave consistently, the abstraction has leaked — fix the backend, not the shared layer.
 
+## Pipeline and folders
+
+Each stage reads the previous stage's files from `artifacts/` (gitignored); stages never import each other. Plan: `docs/specification.md` §5, `docs/roadmap.md`.
+
+```
+data/ ──▶ training/ ──▶ deploy/ ──▶ policies/ ──▶ evaluation/ ──▶ analysis/
+ demos     frozen       ONNX +       L1–L4         trials on a       tables,
+ (real)    checkpoint   engines      runtimes      RobotBackend      CIs, plots
+```
+
+| Folder | Responsibility |
+|---|---|
+| `data/`, `training/` | Episode validation and Hub push; `lerobot-train` recipe and checkpoint freeze |
+| `deploy/` | ONNX export (workstation); TensorRT engine build, INT8 calibration, fidelity check (Jetson) |
+| `policies/` | One interface (observation + instruction → action chunk), one implementation per precision level; the policy counterpart of `RobotBackend` |
+| `evaluation/` | Trial runner on any `RobotBackend`; resource logging; trial labels. Depends on the `backends/` and `policies/` interfaces only |
+| `analysis/` | Trial logs → statistics and figures; never touches a robot |
+| `jetson/`, `hardware/` | Jetson rebuild notes; physical cell documentation |
+| `controllers/` | Frozen: scripted sim expert, no longer on the main data path (real teleoperation data only) |
+
+Each folder's `README.md` has its inputs, outputs and roadmap week.
+
 ## Current state
 
 - **Built**: `schema.py` (joint order, dims, camera keys, gripper convention, `validate_action`/`validate_observation`); `backends/base.py` (`RobotBackend` ABC); `backends/mock.py`; `backends/sim.py` (MuJoCo, SO-101, plus sim-only `get_body_pose()`/`solve_ik()` ground-truth accessors); `controllers/pick_place_controller.py` (`PickPlaceController` — scripted IK pick-place state machine, a ground-truth "expert" for dataset recording, not a `RobotBackend`); `scripts/view_sim.sh` for manual sim inspection.
 - **Built, partially working**: `PickPlaceController` succeeds 94/100 (`scripts/measure_pickplace_success.sh`, seed=42). Remaining failures are a torque-imbalanced-grasp rotational-drift mechanism (cube angular velocity damps to zero or diverges until contact is lost) — see `docs/decisions.md` (2026-09-12) for the full fix history and for why a retry classifier wasn't added.
-- **Not yet**: `backends/real.py` (SO-101 hardware), dataset recording, training, evaluation — Phase 2 (dataset recording, issue #8) is blocked on the grasp being reliable enough.
+- **Not yet**: `backends/real.py` (SO-101 hardware) and the code behind the stage folders above (currently README-only). Sim data collection is frozen; training data comes from real teleoperation.
 
 ## Key decisions already reflected in code
 

@@ -26,17 +26,29 @@ src/vla_edge_manipulation/
     mock.py          fake backend, no hardware/sim required
     sim.py           MuJoCo backend, SO-101
     real.py          (lands once hardware is available)
-  controllers/       scripted controllers (ground-truth "experts" for
-                      dataset recording) — consume a backend, aren't one
+  controllers/       frozen scripted sim expert — consumes a backend, isn't one
+  data/              stage 1: episode validation, Hub push
+  training/          stage 2: lerobot-train recipe, checkpoint freeze
+  policies/          policy interface + one implementation per precision level
+  deploy/            stage 3: ONNX export, TensorRT engines, INT8 calibration
+  evaluation/        stage 4: trial runner, resource logging, trial labels
+  analysis/          stage 5: statistics and figures from trial logs
 configs/              *.yaml.example templates; real *.yaml is gitignored
-scripts/              standalone dev-convenience scripts, not part of the installed package
+scripts/              thin entry points, per-stage subfolders; no logic
+jetson/               Jetson rebuild notes (JetPack, power mode, tegrastats)
+hardware/             physical cell documentation
+artifacts/            gitignored stage-to-stage handover (datasets, checkpoints, engines, logs)
 tests/                 schema validation + backend conformance tests
 docs/
+  specification.md     what the project studies and how
+  roadmap.md           week-by-week plan
   ARCHITECTURE.md      current system design — living doc, edited in place as it evolves
   decisions.md         append-only decision log — the dated *why* behind changes
   experiments.md       append-only checkpoint/training-run registry
   sessions.md          append-only dataset-recording session log
 ```
+
+Stage folders hold a README until their first module lands; see `docs/ARCHITECTURE.md` for how they connect.
 
 ## Environment
 
