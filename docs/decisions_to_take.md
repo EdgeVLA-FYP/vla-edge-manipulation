@@ -25,6 +25,7 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 - Options: JetPack 6.2.2 + TensorRT 10.3 (matches [1]; INT8 calibrator still available); newer TensorRT such as 10.11 on L4T R36.4.4 ([19]); JetPack 7.x. Repo and LeRobot need Python 3.12, JetPack 6.2.2 ships 3.10.
 - Consequence: TensorRT 11 removes `IInt8EntropyCalibrator2`, so this decides which INT8 path exists (E4).
 - Checks: [21] (Jetson configuration).
+- Power mode (`nvpmodel`), decided with the stack: `MAXN_SUPER` ([1], [22]; the roadmap's current plan); 15 W ([35]); or `MAXN_SUPER` plus one 15 W pass so energy is comparable with [35]. [19] did not record its mode. It changes latency and energy, so fix it before G1. `MAXN_SUPER` needs an Orin Nano Super on JetPack 6.2 or later. Record `nvpmodel` and `jetson_clocks` every session (A3).
 
 **A3. What is archived every session.** *Needed: before the first G1 measurement. Depends on: A2.*
 - Options: [1] `tegrastats` memory, swap, RSS, CPU; [35] VDD_IN power, 30 warm-ups with thermal stabilization; [19] lists what it failed to archive (memory SKU, power mode, clock state, link rate, action rate); also board variant, cooling, ambient temperature, servo temperature. [22] reports voltage transients that can reset the Jetson without isolated supply.
