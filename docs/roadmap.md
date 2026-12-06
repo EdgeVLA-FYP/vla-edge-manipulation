@@ -1,18 +1,18 @@
 # Roadmap — 30 Nov 2026 → 1 Mar 2027 (paper-first)
 
-The plan is driven by the paper deadline, not the FYP end date: **results frozen 7 Feb, paper submitted 1 Mar** (IROS 2027 / RA-L with IROS option). The FYP report and release reuse the paper. Tracks A/B/C run in parallel; they are not assignments to people. Tick items (`[x]`) as they land. If a milestone slips by more than a week, log it in `decisions.md` and switch to the fallback target (§ Paper targets).
+The plan is driven by the paper deadline, not the FYP end date: **results frozen 7 Feb, paper submitted 1 Mar** (IROS 2027). The FYP report and release reuse the paper. Tracks A/B/C run in parallel; they are not assignments to people. Tick items (`[x]`) as they land. If a milestone slips by more than a week, log it in `decisions.md` and switch to the fallback target (§ Paper targets).
 
 ## Paper targets
 
 | # | Venue | Deadline | What we submit | Why |
 |---|---|---|---|---|
-| 1 | IROS 2027 / RA-L + IROS option | 1 Mar 2027 | Main paper: SmolVLA precision ladder on Jetson, sim + real | Earliest top-tier deadline we can reach |
+| 1 | IROS 2027 | 1 Mar 2027 | Main paper: SmolVLA precision ladder on Jetson, sim + real | Earliest top-tier deadline we can reach. RA-L is not a route for this date: its decision takes about 4 months on average, after the 30 Apr 2027 window for presenting at IROS 2027 |
 | 2 | ICRA 2028 | ~Sep 2027 (est.) | Main paper, revised with reviews, if IROS rejects | IROS decisions (~June, judging by past years) come after CoRL's deadline, so CoRL can't be the resubmission |
 | — | CoRL 2027 | ~late May 2027 (est.) | Main paper **only if** we miss 1 Mar | Better fit, more time; never in parallel with IROS |
 | 3 | NeurIPS 2027 Datasets & Benchmarks | ~May 2027 (est.) | Separate paper: the real SO-101 dataset + evaluation protocol | Different contribution from the main paper |
 | 4 | ICRA / RSS / CoRL 2027 workshops | Apr–Sep 2027 | Short non-archival versions | Feedback and visibility; don't block archival venues |
 
-One archival venue at a time; arXiv and workshops are fine alongside.
+One archival venue at a time; arXiv and workshops are fine alongside. The IROS 2027 call is not out yet: confirm the page limit and review anonymity when it is published (ICRA 2027 is 8 pages including references and double-anonymous).
 
 ## Overview
 
@@ -70,6 +70,7 @@ The ladder does not depend on our data, so every gate runs on the **released bas
 **C. Task research**
 - [ ] Shortlist 2–3 tasks from spec §10.1 with SmolVLA success ~30–70%
 - [ ] Order a front camera (wrist works, front missing)
+- [ ] Weekly until submission: search arXiv cs.RO for "SmolVLA", "Orin Nano", "SO-101"; closest concurrent work is [19]
 
 ## Week 2 — 7 – 13 Dec · Arm working, task fixed · G2
 
@@ -78,7 +79,7 @@ The ladder does not depend on our data, so every gate runs on the **released bas
 - [ ] `lerobot-teleoperate`: full range on every joint; servo temperatures after 15 min
 
 **B. Export**
-- [ ] **G2:** ONNX export of base SmolVLA (CPU-traced, 10 steps unrolled); ONNX Runtime matches PyTorch
+- [ ] **G2:** ONNX export of base SmolVLA (CPU-traced, 10 steps unrolled); ONNX Runtime matches PyTorch. Pad the instruction to a fixed token width [24]. If a monolithic build runs out of memory, export per-component graphs (vision, prefix, expert step)
 - [ ] Check `eetmie/jetson-orin-nano-vla` (SmolVLA → TensorRT FP16 on Orin Nano) for reusable export code
 
 **C. Decisions** (log in `decisions.md`, close spec §9)
@@ -93,7 +94,7 @@ The ladder does not depend on our data, so every gate runs on the **released bas
 - [ ] `lerobot-record` with `so101_follower` + `so101_leader` at 30 fps; 5-episode test dataset loads and decodes
 
 **B. Ladder on base checkpoint**
-- [ ] Build FP32 / FP16 / INT8 engines on the Jetson; save layer-acceptance logs → **G3**. `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 but still works on 10.3; explicit Q/DQ quantization (ModelOpt) is the fallback
+- [ ] Build FP32 / FP16 / INT8 engines on the Jetson; save layer-acceptance logs → **G3**. `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 but still works on 10.3 (removed in TensorRT 11); explicit Q/DQ quantization (ModelOpt) is the fallback. Log peak build memory and per-phase latency (vision, prefix, expert)
 - [ ] One script: ONNX → engines (L2–L4), so week 7 is a re-run, not new work
 
 **C. G4 + training setup**
