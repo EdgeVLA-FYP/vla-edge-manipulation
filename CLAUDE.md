@@ -15,6 +15,7 @@ This file is project-wide context for anyone (or any agent) working in this repo
 7. **Install dependencies when the work in front of you actually needs them, not upfront.** — this has already saved real time on this project.
 8. **Test infrastructure is shared, not duplicated.** Reuse/extend existing fixtures and factories (e.g. `test_backends.py`'s `BACKEND_FACTORIES` conformance pattern) instead of copy-pasting setup per file; put anything more than one file needs in `tests/conftest.py`; parametrize near-identical cases instead of writing them out repeatedly. Write tests that catch real regressions, root causes, and edge cases (schema mismatches, race conditions between concurrent calls) — not exhaustive trivial coverage. Test code follows the same rule 6 bar: clean, elegant, no unnecessary lines.
 9. **Keep documentation concise — verbosity compounds.** Applies to every doc in this repo: Lead with the fact and one line of *why*; point to code or another doc for detail instead of restating it. This matters most for the append-only logs (`decisions.md`, `experiments.md`, `sessions.md`) and `ARCHITECTURE.md`, but it applies everywhere. Also it is better if can write docs when finalize the all the things and it's ready to merge otherwise content can be duplicate or supersede each other — a bloated doc is harder for a human to skim and burns real context/tokens for every agent that reads it.
+10. **When a decision is taken, move it out of `decisions_to_take.md`.** In the same PR, remove its entry there, append it to `decisions.md` as the next `DECISION-NN` (dated, with the reason), and update `specification.md` to match.
 
 ## Repo layout
 
@@ -26,17 +27,30 @@ src/vla_edge_manipulation/
     mock.py          fake backend, no hardware/sim required
     sim.py           MuJoCo backend, SO-101
     real.py          (lands once hardware is available)
-  controllers/       scripted controllers (ground-truth "experts" for
-                      dataset recording) — consume a backend, aren't one
+  controllers/       frozen scripted sim expert — consumes a backend, isn't one
+  data/              stage 1: episode validation, Hub push
+  training/          stage 2: lerobot-train recipe, checkpoint freeze
+  policies/          policy interface + one implementation per precision level
+  deploy/            stage 3: ONNX export, TensorRT engines, INT8 calibration
+  evaluation/        stage 4: trial runner, resource logging, trial labels
+  analysis/          stage 5: statistics and figures from trial logs
 configs/              *.yaml.example templates; real *.yaml is gitignored
-scripts/              standalone dev-convenience scripts, not part of the installed package
+scripts/              thin entry points, per-stage subfolders; no logic
+jetson/               Jetson rebuild notes (JetPack, power mode, tegrastats)
+hardware/             physical cell documentation
+artifacts/            gitignored stage-to-stage handover (datasets, checkpoints, engines, logs)
 tests/                 schema validation + backend conformance tests
 docs/
+  specification.md     what the project studies and how
+  roadmap.md           week-by-week plan
   ARCHITECTURE.md      current system design — living doc, edited in place as it evolves
-  decisions.md         append-only decision log — the dated *why* behind changes
+  decisions.md         append-only decision log (DECISION-NN) — the dated *why* behind changes
+  decisions_to_take.md open decisions in the order to resolve them; remove an entry once decided
   experiments.md       append-only checkpoint/training-run registry
   sessions.md          append-only dataset-recording session log
 ```
+
+Stage folders hold a README until their first module lands; see `docs/ARCHITECTURE.md` for how they connect.
 
 ## Environment
 
@@ -56,4 +70,13 @@ Each contributor's machine may differ; don't assume a specific OS/GPU. What shou
 
 ## Where things actually stand
 
-This file deliberately doesn't say "we are on Phase N." For the current state of the project, read (in this order): `docs/ARCHITECTURE.md` (current system design), `docs/decisions.md` (the dated *why* behind changes, most recent last), `docs/experiments.md` / `docs/sessions.md` (what's actually been run), then open PRs/issues on `EdgeVLA-FYP/vla-edge-manipulation`.
+`docs/` is the source of truth for the current understanding of the project; read it before starting work, in this order:
+
+1. `docs/specification.md` — what the project studies and how (objectives, ladder, protocol, metrics, what we adapt from existing work).
+2. `docs/roadmap.md` — week-by-week plan to the IROS 2027 deadline, with gates.
+3. `docs/decisions.md` — decisions taken (`DECISION-NN`, dated, most recent last).
+4. `docs/decisions_to_take.md` — decisions still open, in resolution order; don't assume an answer to any of them.
+5. `docs/ARCHITECTURE.md` — current system design and folder responsibilities.
+6. `docs/experiments.md` / `docs/sessions.md` — what has actually been run and recorded.
+
+Then open PRs/issues on `EdgeVLA-FYP/vla-edge-manipulation`. This file deliberately doesn't say "we are on Phase N"; the docs above are where that lives.
