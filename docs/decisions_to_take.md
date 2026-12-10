@@ -19,11 +19,7 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 
 ## A. Scope and platform (week 1–2)
 
-**A1. Objectives and contribution framing.** *Needed: before B1. Depends on: nothing.*
-- Options: keep the four objectives in §2, or the proposed five (dataset kept; policy with an explicit freeze rule; deployment with layer- and phase-level INT8 acceptance; evaluation of resources vs performance; new transfer objective testing whether Jetson-hosted sim reproduces on-robot costs).
-- Also decides: whether the proposal docx is updated to match; whether the dataset stays an objective (current intent: yes).
-
-**A2. Jetson software stack.** *Needed: week 1, before flashing. Depends on: A1.*
+**A2. Jetson software stack.** *Needed: week 1, before flashing. Depends on: nothing.*
 - Options (all on our board): JetPack 6.2.2 + TensorRT 10.3 ([1]; INT8 calibrator still available); newer TensorRT such as 10.11 on L4T R36.4.4 ([19]); [22] FP16 with fused SDPA. JetPack 7.x has no Orin Nano paper behind it. Repo and LeRobot need Python 3.12, JetPack 6.2.2 ships 3.10.
 - Consequence: TensorRT 11 removes `IInt8EntropyCalibrator2`, so this decides which INT8 path exists (E4).
 - Checks: [21] (8 GB Orin Nano; its Jetson configuration).
@@ -41,7 +37,7 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 
 ## B. Task and cell (week 2–3)
 
-**B1. Task and demonstration count, decided together.** *Needed: week 2. Depends on: A1; roadmap capacity (25 demos by week 4, 50 by week 5).*
+**B1. Task and demonstration count, decided together.** *Needed: week 2. Depends on: roadmap capacity (25 demos by week 4, 50 by week 5).*
 - Task options: lego into box [9] (90% ID / 50% OOD; *check* trial count); green ball into basket with distractors [34] (21/40 at 50 demos); Pen Transfer 70%, Precision Pen Placement 45%, Selective Color Sorting 5% [13]; `ring_insert` 33%, `eye_drops_to_basket` 23%, `block_stack` 7% [11]; [12] 10-task suite. Prefer 30–70%.
 - Demonstration count: 50 [9], [11], [12] (500 across 10 tasks, one jointly trained model); 100 [13]; [34] 12 to 200, with SmolVLA fragile at 50 and flat to 200 under fixed training.
 - Flag: more than 50 demos pushes week 5 and compresses training.
@@ -94,7 +90,7 @@ Option details and sources are in `specification.md` §10; this file keeps the s
 
 **F3. Trial counts, schedule and statistics.** *Depends on: B4, F2, pilot noise, weeks 8–9 capacity.* Options: 20 per level [1] (our board), 50 per setting [19], [21] (our board); 20 [13]; 30 [11]; 40 per cell in blocks of 10 [34]; 45 [33]. Interleaved conditions [1]. Wilson intervals [19], [33]; bootstrap; equivalence margin and power analysis (our own, not from a paper). [34]: re-testing one checkpoint differs by 2 successes in 10 on average.
 
-**F4. Invariance predictions and sim–real metrics.** *Depends on: A1, A4, F1, F3.* Options: strict invariance vs two tiers (predicted same, predicted different); Spearman, Pearson and MMRV [3], [4]; Pearson r [5]; Spearman and MMRV on a twin [33].
+**F4. Invariance predictions and sim–real metrics.** *Depends on: A4, F1, F3.* Options: strict invariance vs two tiers (predicted same, predicted different); Spearman, Pearson and MMRV [3], [4]; Pearson r [5]; Spearman and MMRV on a twin [33].
 
 **F5. Final analysis plan.** *Depends on: everything above. Pre-registered in `docs/protocol.md` in week 5.*
 

@@ -2,7 +2,7 @@
 
 **Characterizing edge-deployment efficiency and performance trade-offs for VLA-based physical robot manipulation.**
 
-Closest prior work: [1] characterized FP32/FP16/INT8 TensorRT on the same Jetson and arm, but for ACT [8] only, on the real robot only, and with no FP32-TensorRT level. [2], [6] and [7] profile VLA efficiency without closing the loop on a physical arm. [3]–[5] study sim–real correlation at full precision on workstation compute. [19] runs SmolVLA on the same Jetson in Jetson-hosted simulation with weight-only quantization, but with no TensorRT ladder, no power measurement and no physical arm; [20] has a language VLA, TensorRT and a physical SO-101, but custom W4A4 plugins on an AGX Orin. This project measures a VLA with a language input across the full precision ladder on edge hardware, in sim and on the real arm.
+Closest prior work: [1] characterized FP32/FP16/INT8 TensorRT on the same Jetson and arm, but for ACT [8] only, on the real robot only, and with no FP32-TensorRT level. [2], [6] and [7] profile VLA efficiency without closing the loop on a physical arm. [3]–[5] study sim–real correlation at full precision on workstation compute. [19] runs SmolVLA on the same Jetson in Jetson-hosted simulation with weight-only quantization, but with no TensorRT ladder, no power measurement and no physical arm; [20] has a language VLA, TensorRT and a physical SO-101, but custom W4A4 plugins on an AGX Orin. [37] puts an Orin NX in the loop with a simulator to measure SmolVLA latency and energy, but varies only clock frequency and never checks the numbers against a physical arm. This project measures a VLA with a language input across the full precision ladder on edge hardware, in sim and on the real arm, and tests whether the sim context reproduces the on-robot compute costs.
 
 What the project builds and measures. `ARCHITECTURE.md` covers how the code is structured; `decisions.md` records why things changed. Source documents: the project proposal (2026-09-12) and the group submission (FYP Project Group 1). Where they disagree, this file is the one that applies.
 
@@ -13,9 +13,10 @@ Measure the trade-off between computational efficiency and manipulation performa
 ## 2. Objectives
 
 1. **Dataset:** collect a real-arm demonstration dataset on the SO-101 in LeRobotDataset format, ready for public release.
-2. **Policy:** fine-tune SmolVLA on that dataset and freeze a single checkpoint.
-3. **Deployment:** build an optimized deployment pipeline for the Jetson that produces the four-level precision ladder (§5.3).
+2. **Policy:** fine-tune SmolVLA on that dataset and freeze a single checkpoint, chosen by a rule stated before training results are seen.
+3. **Deployment:** build an optimized deployment pipeline for the Jetson that produces the four-level precision ladder (§5.3), and report each engine's precision acceptance (share of layers and of execution time per precision) and latency per phase (vision, prefix, action-expert step).
 4. **Evaluation:** measure how Jetson resource use relates to manipulation performance at every precision level, in simulation and on the physical arm.
+5. **Transfer:** test whether the sim context reproduces the on-robot compute costs (latency, memory, power) at every precision level, against predictions stated before the trials. MuJoCo on the Jetson is the primary configuration if it fits (G4); MuJoCo on a workstation over a bridge is the setup [19] and [37] use.
 
 ## 3. Scope
 
@@ -89,7 +90,7 @@ One frozen checkpoint is evaluated at all four ladder levels in two contexts:
 | Sim | MuJoCo (Jetson or workstation, §5.4) | Jetson, L1–L4 | Full (§7). Real-trained policy evaluated in sim, as in [4] |
 | Real | Physical SO-101 | Jetson, L1–L4 | Full (§7) |
 
-**Invariance check:** latency, memory, and power belong to the compute platform, so they should be the same in the sim and real contexts. Task metrics are free to change. A resource metric that shifts between the two contexts points to a measurement confound. To keep the check valid:
+**Transfer test (objective 5):** latency, memory, and power belong to the compute platform, so the baseline prediction is that they match between the sim and real contexts; each metric is tested against its stated prediction (F4). Task metrics are free to change. To keep the comparison valid:
 - Measure model inference latency separately from end-to-end control-loop latency. When the network bridge is in use, the loop latency includes transport time.
 - When MuJoCo runs on the Jetson, report the policy process's memory and power separately from whole-device totals.
 
@@ -266,3 +267,4 @@ Task attributes to fix once the task is chosen:
 | 34 | S. Cowling, "From 12 to 200 Demonstrations: How ACT, Diffusion Policy, SmolVLA and π0.5 Scale on a Low-Cost Arm," arXiv:2610.37170, 2026 | SmolVLA demonstration-count scaling on SO-101 |
 | 35 | D. Cao, R. Oi, K. Matsushima, Y. Pan, Z. Wang, D. Fujiki, A. Kosuge, "VLA-ULAP: Interleaving Cloud VLA Calls with Ultra-Lightweight Local Action Prediction at the Edge," arXiv:2609.18663, 2026 | Orin Nano idle-subtracted energy per inference |
 | 36 | R. Jonna, M. Namgung, A. Gurram, T. Mohsenin, "EdgeVLN: Runtime-Aware Deployment Ready Quantized Vision Language Navigation Model," arXiv:2609.35570, 2026 | Runtime, not bit width, determines fit on a Jetson |
+| 37 | C. Wu, A. Nourian, Y. Wei, H. Haghbayan, "VLA-HIL: Hardware-Aware Closed-Loop Evaluation of VLA Policies on Embedded Platforms," arXiv:2612.13613, 2026 | SmolVLA on an Orin NX in the loop with Isaac Sim; whole-module energy; no physical arm |
