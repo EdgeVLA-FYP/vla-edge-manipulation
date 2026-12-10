@@ -1,6 +1,6 @@
 # Decisions to take
 
-Open decisions, ordered so that no decision depends on one that comes later. Resolve them top to bottom. When one is decided, log it in `decisions.md` (dated, with the reason), update `specification.md` in a separate PR, and remove the entry here.
+Open decisions, ordered so that no decision depends on one that comes later. Resolve them top to bottom. When one is decided, in the same PR: log it in `decisions.md` (dated, with the reason), update `specification.md`, and remove the entry here.
 
 **Board priority.** For any decision that depends on the Jetson, options from papers that ran on our board (Orin Nano 8 GB or Orin Nano Super: [1], [19], [21], [22], [35]) come first and weigh most. Papers on other boards (AGX Orin: [2], [20], [23]; Thor: [25], [26]; Orin NX: [36]) are listed after, marked "other board", and are not baselines. Papers with no Jetson ([9], [24], [29] and others) inform model and protocol choices only.
 
