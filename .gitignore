@@ -51,7 +51,3 @@ datasets/
 checkpoints/
 *.pt
 *.safetensors
-
-# Stage handover outputs (see artifacts/README.md)
-artifacts/*
-!artifacts/README.md

@@ -65,3 +65,15 @@ Measured via `scripts/measure_pickplace_success.sh` (`MuJoCoBackend(seed=42)`, N
 ## DECISION-12 — 2026-09-12 — `solve_ik()` retry-with-relaxed-orientation fixes the wrist_flex reachability gap
 
 `solve_ik()` retries with the orientation weight progressively relaxed (half, then zero), only when the default solve fails to converge. A first attempt (straight to `orient_weight=0`) measured 91/100 against the prior 93/100, initially dismissed as noise via independent-sample statistics — the wrong test, since `MuJoCoBackend(seed=X)` is deterministic and same-seed runs are a paired comparison, not independent samples. The paired diff showed a real effect: 3 success→fail regressions against 1 rescue, caused by the redundant DOF settling on a different, less stable configuration once orientation is dropped to 0 outright. Relaxing progressively instead fixes 2 of the 3 regressions while keeping the convergence fix complete (0 residual warnings, vs. ~14% of calls before); a halved-weight-only retry (no escalation) scores higher still (95/100) but leaves ~40% of the non-convergence unresolved, so it was rejected — eliminating silent ground-truth corruption was the actual goal, not this metric. **Measured: 94/100** (`MuJoCoBackend(seed=42)`, N=100; 1 regression, 2 rescues vs. the no-retry baseline).
+
+## DECISION-13 — 2026-12-17 — JEDUF: document what is decided or built, mark plans tentative
+
+Docs record decisions taken and code built. A plan for something not yet built is kept only if marked tentative; no placeholder folders, no week-by-week schedules. Why: the novelty angle isn't chosen yet, so detailed plans would be rewritten. Supersedes the week-by-week roadmap and the 18 placeholder READMEs proposed in PR #14; `specification.md` §1–§9 and `roadmap.md` are now tentative.
+
+## DECISION-14 — 2026-12-17 — Device roles: laptop develops, Jetson only deploys and measures
+
+Code is written and tested on the Windows/WSL laptop; the Jetson Orin Nano is a headless deployment target and small research server reached over SSH. It boots `multi-user.target` (no desktop), the VS Code server was removed, and ~50 desktop packages were purged. Why: unified 8 GB memory is the scarce resource being measured, and a quiet baseline (~0.35 GB used) makes results cleaner. Never switch targets with `systemctl isolate` on the board (it drops the network); stop `gdm` instead.
+
+## DECISION-15 — 2026-12-17 — Research direction and model are open; the team decides, after a Jetson pilot
+
+The proposal (SmolVLA precision ladder on Orin Nano) is the candidate, not the commitment: closest prior work ([1], [19]) already covers much of it. Model choice (SmolVLA or a lighter VLA) and the novelty angle are chosen by the team and supervisors after the pilot in `roadmap.md` and their own reading. Tools and agents may speed up work but don't make research decisions.
