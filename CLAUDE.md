@@ -15,8 +15,9 @@ This file is project-wide context for anyone (or any agent) working in this repo
 7. **Install dependencies when the work in front of you actually needs them, not upfront.** — this has already saved real time on this project.
 8. **Test infrastructure is shared, not duplicated.** Reuse/extend existing fixtures and factories (e.g. `test_backends.py`'s `BACKEND_FACTORIES` conformance pattern) instead of copy-pasting setup per file; put anything more than one file needs in `tests/conftest.py`; parametrize near-identical cases instead of writing them out repeatedly. Write tests that catch real regressions, root causes, and edge cases (schema mismatches, race conditions between concurrent calls) — not exhaustive trivial coverage. Test code follows the same rule 6 bar: clean, elegant, no unnecessary lines.
 9. **Keep documentation concise — verbosity compounds.** Applies to every doc in this repo: Lead with the fact and one line of *why*; point to code or another doc for detail instead of restating it. This matters most for the append-only logs (`decisions.md`, `experiments.md`, `sessions.md`) and `ARCHITECTURE.md`, but it applies everywhere. Also it is better if can write docs when finalize the all the things and it's ready to merge otherwise content can be duplicate or supersede each other — a bloated doc is harder for a human to skim and burns real context/tokens for every agent that reads it.
-10. **When an open question is decided, move it out of `decisions_to_take.md`.** In the same PR, remove its entry there, append it to `decisions.md` as the next `DECISION-NN` (dated, with the reason), and update `specification.md` to match.
-11. **JEDUF — just enough design up front.** Docs record what is decided or built. A plan for something not yet built is allowed only if marked tentative; don't create folders, READMEs or schedules for future code. The team confirms every research decision; tooling and agents don't make them.
+10. **Decisions have a status.** Open → Proposed → Provisional → Confirmed (`docs/README.md`). Only the team advances one past Proposed; agents propose, never decide. Every Proposed or Provisional entry carries an evidence label (M measured, L literature, ? guess), *revisit-if* triggers and the gate that produces the missing evidence. When one is Confirmed, in the same PR: append it to `decisions.md` as the next `DECISION-NN` (dated, with the reason), update `specification.md`, and delete its row in `decisions_to_take.md`.
+11. **JEDUF — just enough design up front.** Decide what the next step needs, on evidence, and mark it provisional. Plans for unbuilt things are allowed only as tentative (`docs/roadmap.md`); don't create folders, READMEs or dated schedules for future code.
+12. **Write docs for the next reader and the next agent.** Follow `docs/README.md`: one home per fact, tables over prose, a diagram only when it replaces 10+ lines, no history in living docs, absolute dates. Measurements go in `experiments.md` with the script and raw output, not in chat.
 
 ## Repo layout
 
@@ -34,9 +35,11 @@ configs/              *.yaml.example templates; real *.yaml is gitignored
 scripts/              standalone dev-convenience scripts, not part of the installed package
 tests/                 schema validation + backend conformance tests
 docs/
+  README.md            doc map, decision statuses, evidence labels, writing rules — read first
   specification.md     what we may study and how — tentative until the novelty angle is decided
-  roadmap.md           tentative next steps
-  decisions_to_take.md open questions that block the next step; remove an entry once decided
+  research_directions.md candidate directions with evidence (feeds decision X1)
+  roadmap.md           tentative plan, gates and direction checkpoint
+  decisions_to_take.md open and proposed decisions with evidence; delete a row once confirmed
   ARCHITECTURE.md      current system design — living doc, edited in place as it evolves
   decisions.md         append-only decision log — the dated *why* behind changes
   experiments.md       append-only checkpoint/training-run registry
@@ -61,4 +64,4 @@ Each contributor's machine may differ; don't assume a specific OS/GPU. What shou
 
 ## Where things actually stand
 
-This file deliberately doesn't say "we are on Phase N." For the current state of the project, read (in this order): `docs/ARCHITECTURE.md` (current system design), `docs/decisions.md` (the dated *why* behind changes, most recent last), `docs/decisions_to_take.md` (open questions; don't assume an answer to any), `docs/specification.md` and `docs/roadmap.md` (tentative direction and next steps, not commitments), `docs/experiments.md` / `docs/sessions.md` (what's actually been run), then open PRs/issues on `EdgeVLA-FYP/vla-edge-manipulation`.
+Read `docs/README.md` first (doc map and rules), then `docs/ARCHITECTURE.md` (current design), `docs/decisions.md` (the dated *why*, most recent last), `docs/decisions_to_take.md` (open and proposed decisions; don't assume an answer to any), `docs/research_directions.md`, `docs/specification.md` and `docs/roadmap.md` (tentative, not commitments), `docs/experiments.md` / `docs/sessions.md` (what has actually been run). Then open PRs and issues on `EdgeVLA-FYP/vla-edge-manipulation`.

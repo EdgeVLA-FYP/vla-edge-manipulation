@@ -4,7 +4,7 @@
 
 Closest prior work: [1] characterized FP32/FP16/INT8 TensorRT on the same Jetson and arm, but for ACT [8] only, on the real robot only, and with no FP32-TensorRT level. [2], [6] and [7] profile VLA efficiency without closing the loop on a physical arm. [3]–[5] study sim–real correlation at full precision on workstation compute. [19] runs SmolVLA on the same Jetson in Jetson-hosted simulation with weight-only quantization, but with no TensorRT ladder, no power measurement and no physical arm; [20] has a language VLA, TensorRT and a physical SO-101, but custom W4A4 plugins on an AGX Orin. This project measures a VLA with a language input across the full precision ladder on edge hardware, in sim and on the real arm.
 
-> **Status: tentative (JEDUF).** §1–§9 are the *candidate* direction drafted before any Jetson measurement; none of it is decided except what `decisions.md` records. The model (SmolVLA or a lighter VLA), the novelty angle, the task and the cameras are open (`decisions_to_take.md`). §10–§11 are literature notes and stay valid either way.
+> **Status: tentative (JEDUF).** §1–§9 are the *candidate* direction drafted before any Jetson measurement; none of it is decided except what `decisions.md` records. Per-decision status and evidence: `decisions_to_take.md`; candidate directions: `research_directions.md`. §10–§11 are literature notes and stay valid either way.
 
 What the project builds and measures. `ARCHITECTURE.md` covers how the code is structured; `decisions.md` records why things changed. Source documents: the project proposal (2026-09-12) and the group submission (FYP Project Group 1). Where they disagree, this file is the one that applies.
 
@@ -124,7 +124,7 @@ One frozen checkpoint is evaluated at all four ladder levels in two contexts:
 | A policy fine-tuned on real data performs poorly in MuJoCo | Expected, given the visual gap between sim and real. The sim context still yields valid resource metrics, and its task metrics are reported as-is |
 | Real-robot trial burden exceeds available time | Run the full grid in sim first, then restrict real trials to the most informative conditions |
 | Servo thermal drift biases late trials | Interleave conditions and log temperature with each trial |
-| JetPack 6.2.2 ships Python 3.10, while this repo and LeRobot require Python 3.12 | Resolve before installing the stack: a working CUDA PyTorch on 3.12, or a JetPack with 3.12; record any deviation from [1] |
+| JetPack 6 ships Python 3.10, while this repo and LeRobot require Python 3.12 | **Measured 2026-12-17:** the CUDA torch cp312 wheel needs glibc ≥ 2.38 and fails on JetPack 6; torch 2.8 cu126 on Python 3.10 works (issue #17, A2). Record any deviation from [1] |
 | `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 (still works on 10.3) and is removed in TensorRT 11 | Keep it to match [1] on JetPack 6.2.2; fall back to explicit Q/DQ quantization (ModelOpt) if it fails, and consider it as an additional INT8 level |
 | A monolithic FP32 SmolVLA engine build runs out of memory on the 8 GB Jetson (reported in public repositories, not peer-reviewed) | Build per-component engines (vision, prefix, expert step) with swap enabled and log peak build memory |
 | SmolVLA export or inference silently changes behavior (e.g. truncated instruction tokens, FP16 drift) [24] | Fix the instruction token width to cover our instruction; check action parity against L1 on fixed observations at every level before any rollout |
