@@ -4,22 +4,24 @@
 
 Closest prior work: [1] characterized FP32/FP16/INT8 TensorRT on the same Jetson and arm, but for ACT [8] only, on the real robot only, and with no FP32-TensorRT level. [2], [6] and [7] profile VLA efficiency without closing the loop on a physical arm. [3]–[5] study sim–real correlation at full precision on workstation compute. [19] runs SmolVLA on the same Jetson in Jetson-hosted simulation with weight-only quantization, but with no TensorRT ladder, no power measurement and no physical arm; [20] has a language VLA, TensorRT and a physical SO-101, but custom W4A4 plugins on an AGX Orin. This project measures a VLA with a language input across the full precision ladder on edge hardware, in sim and on the real arm.
 
+> **Status: tentative (JEDUF).** §1–§9 are the *candidate* direction drafted before any Jetson measurement; none of it is decided except what `decisions.md` records. Per-decision status and evidence: `decisions_to_take.md`; candidate directions: `research_directions.md`. §10–§11 are literature notes and stay valid either way.
+
 What the project builds and measures. `ARCHITECTURE.md` covers how the code is structured; `decisions.md` records why things changed. Source documents: the project proposal (2026-09-12) and the group submission (FYP Project Group 1). Where they disagree, this file is the one that applies.
 
-## 1. Aim
+## 1. Aim (candidate)
 
 Measure the trade-off between computational efficiency and manipulation performance when a single frozen SmolVLA [9] policy is deployed on an 8 GB Jetson Orin Nano at reduced numerical precision.
 
-## 2. Objectives
+## 2. Objectives (candidate)
 
 1. **Dataset:** collect a real-arm demonstration dataset on the SO-101 in LeRobotDataset format, ready for public release.
 2. **Policy:** fine-tune SmolVLA on that dataset and freeze a single checkpoint.
 3. **Deployment:** build an optimized deployment pipeline for the Jetson that produces the four-level precision ladder (§5.3).
 4. **Evaluation:** measure how Jetson resource use relates to manipulation performance at every precision level, in simulation and on the physical arm.
 
-## 3. Scope
+## 3. Scope (candidate)
 
-**In scope:** SmolVLA only, the SO-101 arm, the Jetson Orin Nano 8 GB, and commodity TensorRT post-training quantization.
+**In scope:** SmolVLA only (the model is still open: lighter VLAs may fit the Jetson better), the SO-101 arm, the Jetson Orin Nano 8 GB, and commodity TensorRT post-training quantization.
 
 **Non-goals:**
 - New quantization algorithms or policy architectures.
@@ -122,9 +124,9 @@ One frozen checkpoint is evaluated at all four ladder levels in two contexts:
 | A policy fine-tuned on real data performs poorly in MuJoCo | Expected, given the visual gap between sim and real. The sim context still yields valid resource metrics, and its task metrics are reported as-is |
 | Real-robot trial burden exceeds available time | Run the full grid in sim first, then restrict real trials to the most informative conditions |
 | Servo thermal drift biases late trials | Interleave conditions and log temperature with each trial |
-| JetPack 6.2.2 ships Python 3.10, while this repo and LeRobot require Python 3.12 | Resolve in week 1 before flashing: a working CUDA PyTorch on 3.12, or a JetPack with 3.12; record any deviation from [1] |
+| JetPack 6 ships Python 3.10, while this repo and LeRobot require Python 3.12 | **Measured 2026-12-17:** the CUDA torch cp312 wheel needs glibc ≥ 2.38 and fails on JetPack 6; torch 2.8 cu126 on Python 3.10 works (issue #17, A2). Record any deviation from [1] |
 | `IInt8EntropyCalibrator2` is deprecated since TensorRT 10.1 (still works on 10.3) and is removed in TensorRT 11 | Keep it to match [1] on JetPack 6.2.2; fall back to explicit Q/DQ quantization (ModelOpt) if it fails, and consider it as an additional INT8 level |
-| A monolithic FP32 SmolVLA engine build runs out of memory on the 8 GB Jetson (reported in public repositories, not peer-reviewed) | Build per-component engines (vision, prefix, expert step) with swap enabled and log peak build memory (G2 fallback) |
+| A monolithic FP32 SmolVLA engine build runs out of memory on the 8 GB Jetson (reported in public repositories, not peer-reviewed) | Build per-component engines (vision, prefix, expert step) with swap enabled and log peak build memory |
 | SmolVLA export or inference silently changes behavior (e.g. truncated instruction tokens, FP16 drift) [24] | Fix the instruction token width to cover our instruction; check action parity against L1 on fixed observations at every level before any rollout |
 | Concurrent work overlaps the project ([19] on SmolVLA + Orin Nano; public repositories planning the same ladder) | Cite and position against it; re-search arXiv cs.RO for "SmolVLA", "Orin Nano", "SO-101" weekly until submission |
 
@@ -213,7 +215,7 @@ Task attributes to fix once the task is chosen:
 |---|---|---|
 | Latency protocol | [1], [19], [35] | [1] 20 warm-up iterations, non-default CUDA stream, byte-identical inputs, ≥15 s, cross-check against `trtexec` (16.6 vs 17.93 ms). [19] 50 CUDA-synchronised calls (policy-only); component engines 100 warm-up and 1,000 timed iterations by CUDA event. [35] 30 warm-ups, thermal stabilization, mean of 300 synchronised calls |
 | Latency boundary | [1], [19], [22], [25], [26] | [19] four boundaries: component, policy-only, request (round trip vs server-side), whole episode. [1] pipeline latency (decode, colour conversion, copy) reported apart from inference. [22] end-to-end from camera acquisition to action output. [25], [26] stage-level breakdowns, *check* for their stage definitions |
-| Reference latency numbers | [1], [19], [22] | [1] ACT 114.02 / 17.93 / 12.65 ms (FP32 / FP16 / INT8), success 19/20, 18/20, 19/20. [22] SmolVLA 713.8 ± 9.3 ms, ACT 36.0 ms, Diffusion Policy 539.6 ms (FP16, `MAXN_SUPER`). [19] SmolVLA FP16 825.1 ms through the Jetson-hosted loop at (2, 20, 20). Sanity range for G1 and L1, not a target |
+| Reference latency numbers | [1], [19], [22] | [1] ACT 114.02 / 17.93 / 12.65 ms (FP32 / FP16 / INT8), success 19/20, 18/20, 19/20. [22] SmolVLA 713.8 ± 9.3 ms, ACT 36.0 ms, Diffusion Policy 539.6 ms (FP16, `MAXN_SUPER`). [19] SmolVLA FP16 825.1 ms through the Jetson-hosted loop at (2, 20, 20). Sanity range for the first Jetson measurement, not a target |
 | Numerical fidelity | [1], [21] | [1] action deviation from L1 on real observations through the frozen preprocessor, normalized per action dimension; full action chunk confirmed identical across backends. [21] fixed-input numerical checks before rollouts |
 | Memory | [1], [19] | [1] `tegrastats`: system RAM, swap, process RSS, CPU utilization (swap ≈2.4 GB in use). [19] stored parameter size and peak allocation, reported apart from latency |
 | Power and energy | [6], [23], [26], [35] | [35] idle-subtracted energy e = (E_active − P_idle·T)/N from Jetson VDD_IN (CPU, GPU, DRAM). [26] joules per inference on the GPU and CPU rails. [23] total system energy (CPU, GPU, motherboard), averaged over 10 rollouts per task. [6] a physical power meter. [1], [19] measured none |
