@@ -1,0 +1,33 @@
+{
+  "policy": "smolvla",
+  "checkpoint": "smolvla_base",
+  "device": "cuda",
+  "amp": "fp16",
+  "torch": "2.8.0",
+  "cuda": "12.6",
+  "gpu": "Orin",
+  "params_M": 450.0,
+  "load_s": 29.3,
+  "runs": 20,
+  "chunk_steps": 50,
+  "e2e_ms": {
+    "mean": 1158.9,
+    "p50": 1160.7,
+    "p95": 1170.2
+  },
+  "model_ms": {
+    "mean": 1156.7,
+    "p50": 1158.5,
+    "p95": 1168.0
+  },
+  "peak_gpu_MB": 1263,
+  "peak_rss_MB": 3801,
+  "power": {
+    "idle_W": 4.5,
+    "run_W_mean": 9.9,
+    "run_W_max": 11.63,
+    "gpu_busy_pct_mean": 53,
+    "max_junction_C": 55.312,
+    "samples": 89
+  }
+}

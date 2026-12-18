@@ -1,0 +1,33 @@
+{
+  "policy": "act",
+  "checkpoint": "so101_sim_blue_cube_act",
+  "device": "cuda",
+  "amp": "fp16",
+  "torch": "2.8.0",
+  "cuda": "12.6",
+  "gpu": "Orin",
+  "params_M": 51.6,
+  "load_s": 1.6,
+  "runs": 200,
+  "chunk_steps": 100,
+  "e2e_ms": {
+    "mean": 50.7,
+    "p50": 48.8,
+    "p95": 56.1
+  },
+  "model_ms": {
+    "mean": 48.5,
+    "p50": 46.6,
+    "p95": 53.5
+  },
+  "peak_gpu_MB": 298,
+  "peak_rss_MB": 1663,
+  "power": {
+    "idle_W": 4.5,
+    "run_W_mean": 16.5,
+    "run_W_max": 17.607,
+    "gpu_busy_pct_mean": 86,
+    "max_junction_C": 57.625,
+    "samples": 41
+  }
+}
